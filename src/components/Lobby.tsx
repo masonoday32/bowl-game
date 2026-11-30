@@ -16,7 +16,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
   const team1 = players.filter((p) => p.team === 1);
   const team2 = players.filter((p) => p.team === 2);
   const unassigned = players.filter((p) => p.team == null);
-  const readyToStart = unassigned.length === 0 && team1.length >= 2 && team2.length >= 2;
+  const readyToStart = unassigned.length === 0 && team1.length >= 1 && team2.length >= 1;
 
   // Host taps a player to cycle them: no team → Team 1 → Team 2 → no team.
   const cycleTeam = (p: Player) => {
@@ -73,7 +73,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
             <Button title="Shuffle teams" onPress={() => shuffleTeams(players)} variant="secondary" />
             <ErrorText message={error} />
             <Button
-              title={starting ? 'Starting…' : readyToStart ? 'Start writing names' : 'Need 2+ players on each team'}
+              title={starting ? 'Starting…' : readyToStart ? 'Start writing names' : 'Need a player on each team'}
               onPress={start}
               disabled={!readyToStart || starting}
             />
