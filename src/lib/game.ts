@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { dealCategories, differentCategory, shuffle } from './categories';
 import { supabase } from './supabase';
 
 export type RoundType = 'describe' | 'one-word' | 'acting';
@@ -33,6 +34,8 @@ export type Player = {
   game_code: string;
   name: string;
   team: 1 | 2 | null;
+  category: string | null;
+  submitted: boolean;
 };
 
 // A stable id per phone, so a player who closes the app can rejoin as themselves.
@@ -71,6 +74,12 @@ export async function joinGame(rawCode: string, name: string): Promise<string> {
   if (!game) throw new Error(`No game found with code ${code}.`);
 
   const id = await getDeviceId();
+  if (game.status !== 'lobby') {
+    // Once the game has started, only people already in it can come back.
+    const { data: existing } = await supabase.from('players').select('id').eq('id', id).eq('game_code', code).maybeSingle();
+    if (!existing) throw new Error('That game has already started.');
+    return code;
+  }
   const { error: joinError } = await supabase
     .from('players')
     .upsert({ id, game_code: code, name: name.trim() }, { onConflict: 'id' });
@@ -89,7 +98,7 @@ export async function setTeam(playerId: string, team: 1 | 2 | null) {
 }
 
 export async function shuffleTeams(players: Player[]) {
-  const shuffled = [...players].sort(() => Math.random() - 0.5);
+  const shuffled = shuffle(players);
   await Promise.all(shuffled.map((p, i) => setTeam(p.id, i % 2 === 0 ? 1 : 2)));
 }
 
@@ -120,4 +129,66 @@ export function watchGame(code: string, onChange: (game: Game | null, players: P
   return () => {
     supabase.removeChannel(channel);
   };
+}
+
+// Host: deal everyone a category and move the game to the name-writing phase.
+export async function startWriting(code: string, players: Player[]) {
+  const categories = dealCategories(players.length);
+  await Promise.all(
+    players.map((p, i) =>
+      supabase.from('players').update({ category: categories[i], submitted: false }).eq('id', p.id),
+    ),
+  );
+  const { error } = await supabase.from('games').update({ status: 'writing' }).eq('code', code);
+  if (error) throw new Error(error.message);
+}
+
+export async function swapCategory(player: Player) {
+  const { error } = await supabase
+    .from('players')
+    .update({ category: differentCategory(player.category) })
+    .eq('id', player.id);
+  if (error) throw new Error(error.message);
+}
+
+const normalize = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
+
+// Adds a player's names to the bowl. Throws if any of them are blank or already in it.
+export async function submitNames(code: string, playerId: string, names: string[]) {
+  const cleaned = names.map((n) => n.trim().replace(/\s+/g, ' '));
+  if (cleaned.some((n) => !n)) throw new Error('Fill in every name.');
+
+  const seen = new Set<string>();
+  for (const n of cleaned) {
+    if (seen.has(normalize(n))) throw new Error(`You wrote "${n}" twice.`);
+    seen.add(normalize(n));
+  }
+
+  const { data: existing, error } = await supabase
+    .from('entries')
+    .select('text,player_id')
+    .eq('game_code', code);
+  if (error) throw new Error(error.message);
+  const taken = cleaned.filter((n) =>
+    (existing ?? []).some((e) => e.player_id !== playerId && normalize(e.text) === normalize(n)),
+  );
+  if (taken.length) {
+    throw new Error(`Already in the bowl: ${taken.join(', ')}. Pick someone else.`);
+  }
+
+  // Replace anything this player submitted before, in case they're resubmitting.
+  await supabase.from('entries').delete().eq('game_code', code).eq('player_id', playerId);
+  const { error: insertError } = await supabase
+    .from('entries')
+    .insert(cleaned.map((text) => ({ game_code: code, player_id: playerId, text })));
+  if (insertError) throw new Error(insertError.message);
+
+  const { error: doneError } = await supabase.from('players').update({ submitted: true }).eq('id', playerId);
+  if (doneError) throw new Error(doneError.message);
+}
+
+// Host: everyone has written their names; start playing.
+export async function startPlaying(code: string) {
+  const { error } = await supabase.from('games').update({ status: 'playing' }).eq('code', code);
+  if (error) throw new Error(error.message);
 }

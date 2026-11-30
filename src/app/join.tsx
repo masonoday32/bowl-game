@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { joinGame } from '../lib/game';
-import { Button, ErrorText, Input, Label, Screen, Title } from '../ui';
+import { joinGame } from '@/lib/game';
+import { Button, ErrorText, Input, Label, Screen, Title } from '@/components/ui';
 
-export function JoinGame({ onJoined, onBack }: { onJoined: (code: string) => void; onBack: () => void }) {
+export default function JoinGame() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -14,7 +15,8 @@ export function JoinGame({ onJoined, onBack }: { onJoined: (code: string) => voi
     setBusy(true);
     setError(null);
     try {
-      onJoined(await joinGame(code, name));
+      const joined = await joinGame(code, name);
+      router.replace({ pathname: '/game/[code]', params: { code: joined } });
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -38,7 +40,7 @@ export function JoinGame({ onJoined, onBack }: { onJoined: (code: string) => voi
       <Input value={name} onChangeText={setName} placeholder="e.g. Grandpa" maxLength={20} />
       <ErrorText message={error} />
       <Button title={busy ? 'Joining…' : 'Join'} onPress={submit} disabled={busy} />
-      <Button title="Back" onPress={onBack} variant="secondary" />
+      <Button title="Back" onPress={() => router.back()} variant="secondary" />
     </Screen>
   );
 }

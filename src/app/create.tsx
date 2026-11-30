@@ -1,7 +1,8 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { DEFAULT_SETTINGS, ROUND_LABELS, RoundType, Settings, createGame } from '../lib/game';
-import { Button, ErrorText, Input, Label, Screen, Title, colors } from '../ui';
+import { DEFAULT_SETTINGS, ROUND_LABELS, RoundType, Settings, createGame } from '@/lib/game';
+import { Button, ErrorText, Input, Label, Screen, Title, colors } from '@/components/ui';
 
 function Stepper({ value, onChange, step, min, max, suffix = '' }: {
   value: number; onChange: (v: number) => void; step: number; min: number; max: number; suffix?: string;
@@ -19,7 +20,7 @@ function Stepper({ value, onChange, step, min, max, suffix = '' }: {
   );
 }
 
-export function CreateGame({ onCreated, onBack }: { onCreated: (code: string) => void; onBack: () => void }) {
+export default function CreateGame() {
   const [name, setName] = useState('');
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [busy, setBusy] = useState(false);
@@ -41,7 +42,8 @@ export function CreateGame({ onCreated, onBack }: { onCreated: (code: string) =>
     setBusy(true);
     setError(null);
     try {
-      onCreated(await createGame(name, settings));
+      const code = await createGame(name, settings);
+      router.replace({ pathname: '/game/[code]', params: { code } });
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -79,7 +81,7 @@ export function CreateGame({ onCreated, onBack }: { onCreated: (code: string) =>
 
         <ErrorText message={error} />
         <Button title={busy ? 'Creating…' : 'Create game'} onPress={submit} disabled={busy} />
-        <Button title="Back" onPress={onBack} variant="secondary" />
+        <Button title="Back" onPress={() => router.back()} variant="secondary" />
       </ScrollView>
     </Screen>
   );

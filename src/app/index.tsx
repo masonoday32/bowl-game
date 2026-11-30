@@ -1,7 +1,8 @@
+import { router } from 'expo-router';
 import { Text } from 'react-native';
-import { Button, Screen, colors } from '../ui';
+import { Button, Screen, colors } from '@/components/ui';
 
-export function Home({ onCreate, onJoin }: { onCreate: () => void; onJoin: () => void }) {
+export default function Home() {
   return (
     <Screen>
       <Text style={{ fontSize: 72, textAlign: 'center', marginTop: 60 }}>🥣</Text>
@@ -9,8 +10,8 @@ export function Home({ onCreate, onJoin }: { onCreate: () => void; onJoin: () =>
       <Text style={{ color: colors.muted, fontSize: 16, textAlign: 'center', marginBottom: 40 }}>
         Describe it. Say one word. Act it out.
       </Text>
-      <Button title="Host a game" onPress={onCreate} />
-      <Button title="Join with a code" onPress={onJoin} variant="secondary" />
+      <Button title="Host a game" onPress={() => router.push('/create')} />
+      <Button title="Join with a code" onPress={() => router.push('/join')} variant="secondary" />
     </Screen>
   );
 }
