@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { startPlaying, submitNames, swapCategory } from '@/lib/game';
+import { SimilarNamesError, startPlaying, submitNames, swapCategory } from '@/lib/game';
 import { PhaseProps, teamColor } from './Lobby';
 import { Button, ErrorText, Input, Label, Screen, colors } from './ui';
 
@@ -11,6 +11,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [similarWarning, setSimilarWarning] = useState(false);
 
   const isHost = game.host_id === me;
   const done = players.filter((p) => p.submitted);
@@ -19,11 +20,13 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError(null);
+    setSimilarWarning(false);
     try {
       await action();
       setEditing(false);
     } catch (e) {
       setError((e as Error).message);
+      setSimilarWarning(e instanceof SimilarNamesError);
     } finally {
       setBusy(false);
     }
@@ -107,6 +110,14 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
             onPress={() => run(() => submitNames(game.code, me, names))}
             disabled={busy}
           />
+          {similarWarning && (
+            <Button
+              title="They're different, add anyway"
+              onPress={() => run(() => submitNames(game.code, me, names, true))}
+              variant="secondary"
+              disabled={busy}
+            />
+          )}
           {waitingList}
           <Button title="Leave game" onPress={onLeave} variant="secondary" />
         </ScrollView>

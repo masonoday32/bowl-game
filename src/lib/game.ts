@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dealCategories, differentCategory, shuffle } from './categories';
+import { cleanName, isExactDuplicate, isSimilar } from './names';
 import { supabase } from './supabase';
 
 export type RoundType = 'describe' | 'one-word' | 'acting';
@@ -151,30 +152,41 @@ export async function swapCategory(player: Player) {
   if (error) throw new Error(error.message);
 }
 
-const normalize = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
-
-// Adds a player's names to the bowl. Throws if any of them are blank or already in it.
-export async function submitNames(code: string, playerId: string, names: string[]) {
-  const cleaned = names.map((n) => n.trim().replace(/\s+/g, ' '));
-  if (cleaned.some((n) => !n)) throw new Error('Fill in every name.');
-
-  const seen = new Set<string>();
-  for (const n of cleaned) {
-    if (seen.has(normalize(n))) throw new Error(`You wrote "${n}" twice.`);
-    seen.add(normalize(n));
+// Thrown when a name looks like a misspelling of one already in the bowl.
+// The player can still add it if they're sure it's someone different.
+export class SimilarNamesError extends Error {
+  constructor(public names: string[]) {
+    super(
+      `${names.map((n) => `"${n}"`).join(', ')} ${names.length === 1 ? 'looks' : 'look'} a lot like ` +
+        `${names.length === 1 ? 'a name' : 'names'} already in the bowl. Pick someone else?`,
+    );
   }
+}
+
+// Adds a player's names to the bowl. Throws if any are blank, already in it,
+// or (unless allowSimilar) look like a misspelling of a name already in it.
+export async function submitNames(code: string, playerId: string, names: string[], allowSimilar = false) {
+  const cleaned = names.map(cleanName);
+  if (cleaned.some((n) => !n)) throw new Error('Fill in every name.');
 
   const { data: existing, error } = await supabase
     .from('entries')
     .select('text,player_id')
     .eq('game_code', code);
   if (error) throw new Error(error.message);
-  const taken = cleaned.filter((n) =>
-    (existing ?? []).some((e) => e.player_id !== playerId && normalize(e.text) === normalize(n)),
-  );
-  if (taken.length) {
-    throw new Error(`Already in the bowl: ${taken.join(', ')}. Pick someone else.`);
-  }
+  const others = (existing ?? []).filter((e) => e.player_id !== playerId).map((e) => e.text as string);
+
+  const exact: string[] = [];
+  const similar: string[] = [];
+  cleaned.forEach((name, i) => {
+    const earlier = cleaned.slice(0, i);
+    if (earlier.some((n) => isExactDuplicate(n, name))) throw new Error(`You wrote "${name}" twice.`);
+    if (others.some((o) => isExactDuplicate(o, name))) exact.push(name);
+    else if ([...others, ...earlier].some((o) => isSimilar(o, name))) similar.push(name);
+  });
+
+  if (exact.length) throw new Error(`Already in the bowl: ${exact.join(', ')}. Pick someone else.`);
+  if (similar.length && !allowSimilar) throw new SimilarNamesError(similar);
 
   // Replace anything this player submitted before, in case they're resubmitting.
   await supabase.from('entries').delete().eq('game_code', code).eq('player_id', playerId);
