@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dealCategories, differentCategory, shuffle } from './categories';
 import { cleanName, isExactDuplicate, isSimilar } from './names';
+import type { PlayState } from './play';
 import { supabase } from './supabase';
 
 export type RoundType = 'describe' | 'one-word' | 'acting';
@@ -28,6 +29,8 @@ export type Game = {
   host_id: string;
   settings: Settings;
   status: 'lobby' | 'writing' | 'playing' | 'finished';
+  state: PlayState | null;
+  version: number;
 };
 
 export type Player = {
@@ -197,10 +200,4 @@ export async function submitNames(code: string, playerId: string, names: string[
 
   const { error: doneError } = await supabase.from('players').update({ submitted: true }).eq('id', playerId);
   if (doneError) throw new Error(doneError.message);
-}
-
-// Host: everyone has written their names; start playing.
-export async function startPlaying(code: string) {
-  const { error } = await supabase.from('games').update({ status: 'playing' }).eq('code', code);
-  if (error) throw new Error(error.message);
 }

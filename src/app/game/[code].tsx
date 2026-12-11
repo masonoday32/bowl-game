@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import { Lobby } from '@/components/Lobby';
+import { Playing } from '@/components/Playing';
 import { Writing } from '@/components/Writing';
 import { Button, Screen, Title, colors } from '@/components/ui';
 import { Game, Player, getDeviceId, leaveGame, watchGame } from '@/lib/game';
@@ -48,12 +49,5 @@ export default function GameScreen() {
   const props = { game, players, me, onLeave: leave };
   if (game.status === 'lobby') return <Lobby {...props} />;
   if (game.status === 'writing') return <Writing {...props} />;
-
-  return (
-    <Screen>
-      <Title>The bowl is full! 🥣</Title>
-      <Text style={{ color: colors.muted, fontSize: 16 }}>Playing rounds are coming in the next update.</Text>
-      <Button title="Leave game" onPress={leave} variant="secondary" />
-    </Screen>
-  );
+  return <Playing {...props} />;
 }

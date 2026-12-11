@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SimilarNamesError, startPlaying, submitNames, swapCategory } from '@/lib/game';
+import { SimilarNamesError, submitNames, swapCategory } from '@/lib/game';
+import { startPlaying } from '@/lib/play';
 import { PhaseProps, teamColor } from './Lobby';
 import { Button, ErrorText, Input, Label, Screen, colors } from './ui';
 
@@ -66,7 +67,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
           {isHost ? (
             <Button
               title={everyoneDone ? 'Start playing' : 'Waiting for everyone…'}
-              onPress={() => run(() => startPlaying(game.code))}
+              onPress={() => run(() => startPlaying(game.code, game.settings.roundOrder.length))}
               disabled={!everyoneDone || busy}
             />
           ) : (

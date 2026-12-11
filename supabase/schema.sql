@@ -9,6 +9,8 @@ create table if not exists games (
   status text not null default 'lobby',  -- lobby | writing | playing | finished
   created_at timestamptz not null default now()
 );
+alter table games add column if not exists state jsonb;                         -- live play: round, turn, bowl, scores
+alter table games add column if not exists version int not null default 0;      -- bumps on every play update
 
 create table if not exists players (
   id text primary key,                   -- device id
