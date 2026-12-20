@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Screen, colors } from '@/components/ui';
 
 const TITLE = [
@@ -11,6 +11,9 @@ const TITLE = [
 export default function Home() {
   return (
     <Screen>
+      <Pressable onPress={() => router.push('/settings')} hitSlop={12} style={styles.gear}>
+        <Text style={{ fontSize: 22 }}>⚙️</Text>
+      </Pressable>
       <View style={styles.hero}>
         <View style={styles.bowl}>
           <Text style={{ fontSize: 84 }}>🥣</Text>
@@ -31,6 +34,15 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  gear: {
+    alignSelf: 'flex-end',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 20,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   bowl: {
     width: 150,

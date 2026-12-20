@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -18,11 +19,10 @@ import {
   skipGiver,
   startTurn,
 } from '@/lib/play';
-import { useSounds } from '@/lib/sounds';
+import { anySoundOn, useSoundSettings, useSounds, vibrate } from '@/lib/sounds';
 import { PhaseProps, teamColor } from './Lobby';
 import { Button, ErrorText, Screen, colors, gradients } from './ui';
 
-const vibrate = (type: Haptics.NotificationFeedbackType) => Haptics.notificationAsync(type).catch(() => {});
 const teamGradient = (t: Team) => (t === 1 ? gradients.team1 : gradients.team2);
 const teamName = (t: Team) => `Team ${t}`;
 
@@ -40,6 +40,7 @@ function useNow(active: boolean) {
 export function Playing({ game, players, me, onLeave }: PhaseProps) {
   useKeepAwake(); // keep screens on during play
   const sounds = useSounds();
+  const soundSettings = useSoundSettings();
   const soundsRef = useRef(sounds);
   useEffect(() => {
     soundsRef.current = sounds;
@@ -147,8 +148,8 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
   const giver = currentGiver(state, players);
 
   const muteButton = (
-    <Pressable onPress={sounds.toggleMute} hitSlop={12} style={styles.mute}>
-      <Text style={{ fontSize: 22 }}>{sounds.muted ? '🔇' : '🔊'}</Text>
+    <Pressable onPress={() => router.push('/settings')} hitSlop={12} style={styles.mute}>
+      <Text style={{ fontSize: 22 }}>{anySoundOn(soundSettings) ? '🔊' : '🔇'}</Text>
     </Pressable>
   );
 
