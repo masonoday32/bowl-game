@@ -131,6 +131,6 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 28, fontWeight: '800' },
   small: { color: colors.muted, fontWeight: '700', letterSpacing: 2, textAlign: 'center' },
   category: { color: colors.accent, fontSize: 32, fontWeight: '900', textAlign: 'center' },
-  status: { fontSize: 17, fontWeight: '600' },
+  status: { fontSize: 18, fontWeight: '800' },
   hint: { color: colors.muted, textAlign: 'center' },
 });

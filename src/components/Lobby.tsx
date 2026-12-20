@@ -36,8 +36,8 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
   };
 
   const renderPlayer = (p: Player) => (
-    <Pressable key={p.id} onPress={() => cycleTeam(p)} style={[styles.chip, { borderColor: teamColor(p.team) }]}>
-      <Text style={styles.chipText}>
+    <Pressable key={p.id} onPress={() => cycleTeam(p)} style={[styles.chip, p.team ? { backgroundColor: teamColor(p.team), borderColor: 'rgba(0,0,0,0.25)' } : null]}>
+      <Text style={[styles.chipText, p.team ? { color: colors.ink } : null]}>
         {p.name}{p.id === game.host_id ? ' 👑' : ''}{p.id === me ? ' (you)' : ''}
       </Text>
     </Pressable>
@@ -46,8 +46,10 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }}>
-        <Text style={styles.codeLabel}>ROOM CODE</Text>
-        <Text style={styles.code}>{game.code}</Text>
+        <View style={styles.codeBox}>
+          <Text style={styles.codeLabel}>ROOM CODE</Text>
+          <Text style={styles.code}>{game.code}</Text>
+        </View>
 
         <Text style={styles.summary}>
           {game.settings.namesPerPlayer} names each ·{' '}
@@ -88,12 +90,27 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
 }
 
 const styles = StyleSheet.create({
-  codeLabel: { color: colors.muted, textAlign: 'center', fontWeight: '700', letterSpacing: 2 },
-  code: { color: colors.accent, fontSize: 64, fontWeight: '900', textAlign: 'center', letterSpacing: 10 },
+  codeLabel: { color: colors.ink, textAlign: 'center', fontWeight: '900', letterSpacing: 2 },
+  code: { color: colors.ink, fontSize: 64, fontWeight: '900', textAlign: 'center', letterSpacing: 10 },
   summary: { color: colors.muted, textAlign: 'center', fontSize: 14 },
-  heading: { color: colors.muted, fontSize: 18, fontWeight: '800', marginTop: 8 },
+  heading: { color: colors.muted, fontSize: 20, fontWeight: '900', marginTop: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { backgroundColor: colors.card, borderWidth: 2, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
-  chipText: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  chip: {
+    backgroundColor: colors.cardStrong,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    borderBottomWidth: 4,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  chipText: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  codeBox: {
+    backgroundColor: colors.accent,
+    borderRadius: 24,
+    paddingVertical: 14,
+    borderBottomWidth: 6,
+    borderBottomColor: colors.accentDark,
+  },
   hint: { color: colors.muted, textAlign: 'center' },
 });
