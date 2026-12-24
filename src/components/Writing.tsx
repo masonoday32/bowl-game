@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SimilarNamesError, submitNames, swapCategory } from '@/lib/game';
+import { openCategory } from '@/lib/categories';
 import { startPlaying } from '@/lib/play';
 import { PhaseProps, teamColor } from './Lobby';
 import { Bowl } from './Bowl';
@@ -91,9 +92,9 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
         <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={styles.categoryCard}>
             <Text style={styles.small}>YOUR CATEGORY</Text>
-            <Text style={styles.category}>{player.category ?? 'Anything at all'}</Text>
+            <Text style={styles.category}>{player.category ?? openCategory(game.settings.mode)}</Text>
           </View>
-          <Button title="Swap category" onPress={() => run(() => swapCategory(player))} variant="secondary" disabled={busy} />
+          <Button title="Swap category" onPress={() => run(() => swapCategory(player, game.settings.mode))} variant="secondary" disabled={busy} />
 
           <Label>
             Write {count} {count === 1 ? 'thing' : 'things'} that fit your category. Keep them secret!

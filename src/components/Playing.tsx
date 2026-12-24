@@ -79,13 +79,10 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
   const isGiver = turn?.giverId === me;
 
   // ---- Sounds ----
-  // Countdown beeps for the last 5 seconds, then the buzzer, on every phone.
-  const lastSecond = useRef<number | null>(null);
+  // The buzzer when time runs out, on every phone.
   const buzzedFor = useRef<string | null>(null);
   useEffect(() => {
     if (!turn) return;
-    if (seconds !== lastSecond.current && seconds >= 1 && seconds <= 5) soundsRef.current.play('tick');
-    lastSecond.current = seconds;
     if (seconds === 0 && buzzedFor.current !== turn.id) {
       buzzedFor.current = turn.id;
       soundsRef.current.play('buzzer');

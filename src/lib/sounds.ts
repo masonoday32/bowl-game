@@ -6,7 +6,6 @@ import { useSyncExternalStore } from 'react';
 const FILES = {
   ding: require('../../assets/sounds/ding.wav'),
   skip: require('../../assets/sounds/skip.wav'),
-  tick: require('../../assets/sounds/tick.wav'),
   buzzer: require('../../assets/sounds/buzzer.wav'),
 };
 export type SoundName = keyof typeof FILES;
@@ -16,13 +15,12 @@ export type SettingName = SoundName | 'vibrate';
 export const SETTING_LABELS: Record<SettingName, { title: string; detail: string }> = {
   ding: { title: 'Got it', detail: 'Chime on each correct guess' },
   skip: { title: 'Skip', detail: 'Whoosh when a name is skipped' },
-  tick: { title: 'Countdown', detail: 'Beeps at 5, 4, 3, 2, 1 seconds left' },
   buzzer: { title: "Time's up buzzer", detail: 'Buzzer when the timer hits zero' },
   vibrate: { title: 'Vibration', detail: 'Buzz the phone on guesses and time up' },
 };
 
 export type SoundSettings = Record<SettingName, boolean>;
-const DEFAULTS: SoundSettings = { ding: true, skip: true, tick: true, buzzer: true, vibrate: true };
+const DEFAULTS: SoundSettings = { ding: true, skip: true, buzzer: true, vibrate: true };
 const STORAGE_KEY = 'soundSettings';
 
 // One shared copy of the settings for the whole app, saved on this phone.
@@ -77,7 +75,6 @@ export function useSounds() {
   const players: Record<SoundName, AudioPlayer> = {
     ding: useAudioPlayer(FILES.ding),
     skip: useAudioPlayer(FILES.skip),
-    tick: useAudioPlayer(FILES.tick),
     buzzer: useAudioPlayer(FILES.buzzer),
   };
 

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { dealCategories, differentCategory, shuffle } from './categories';
+import { GameMode, dealCategories, differentCategory, shuffle } from './categories';
 import { cleanName, isExactDuplicate, isSimilar } from './names';
 import type { PlayState } from './play';
 import { supabase } from './supabase';
@@ -16,6 +16,7 @@ export type Settings = {
   namesPerPlayer: number;
   roundOrder: RoundType[];
   secondsPerTurn: Record<RoundType, number>;
+  mode?: GameMode; // missing in older games: everything
   skipAllowed?: Record<RoundType, boolean>; // missing in games made before this setting existed: skipping allowed
 };
 
@@ -26,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   roundOrder: ['describe', 'one-word', 'acting'],
   secondsPerTurn: { describe: 60, 'one-word': 60, acting: 60 },
   skipAllowed: { describe: true, 'one-word': true, acting: true },
+  mode: 'everything',
 };
 
 export type Game = {
@@ -140,8 +142,8 @@ export function watchGame(code: string, onChange: (game: Game | null, players: P
 }
 
 // Host: deal everyone a category and move the game to the name-writing phase.
-export async function startWriting(code: string, players: Player[]) {
-  const categories = dealCategories(players.length);
+export async function startWriting(code: string, players: Player[], mode?: GameMode) {
+  const categories = dealCategories(players.length, mode);
   await Promise.all(
     players.map((p, i) =>
       supabase.from('players').update({ category: categories[i], submitted: false }).eq('id', p.id),
@@ -151,10 +153,10 @@ export async function startWriting(code: string, players: Player[]) {
   if (error) throw new Error(error.message);
 }
 
-export async function swapCategory(player: Player) {
+export async function swapCategory(player: Player, mode?: GameMode) {
   const { error } = await supabase
     .from('players')
-    .update({ category: differentCategory(player.category) })
+    .update({ category: differentCategory(player.category, mode) })
     .eq('id', player.id);
   if (error) throw new Error(error.message);
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { GAME_MODES } from '@/lib/categories';
 import { Game, Player, ROUND_LABELS, canSkip, setTeam, shuffleTeams, startWriting } from '@/lib/game';
 import { Button, ErrorText, Screen, colors } from './ui';
 
@@ -28,7 +29,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
     setStarting(true);
     setError(null);
     try {
-      await startWriting(game.code, players);
+      await startWriting(game.code, players, game.settings.mode);
     } catch (e) {
       setError((e as Error).message);
       setStarting(false);
@@ -52,6 +53,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
         </View>
 
         <Text style={styles.summary}>
+          {GAME_MODES[game.settings.mode ?? 'everything'].emoji} {GAME_MODES[game.settings.mode ?? 'everything'].title} ·{' '}
           {game.settings.namesPerPlayer} slips each ·{' '}
           {game.settings.roundOrder
             .map((r) => `${ROUND_LABELS[r]} ${game.settings.secondsPerTurn[r]}s${canSkip(game.settings, r) ? '' : ' (no skips)'}`)

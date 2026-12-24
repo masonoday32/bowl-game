@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { GAME_MODES, GameMode } from '@/lib/categories';
 import { DEFAULT_SETTINGS, ROUND_LABELS, RoundType, Settings, canSkip, createGame } from '@/lib/game';
 import { Button, ErrorText, Input, Label, Screen, Title, card, colors } from '@/components/ui';
 
@@ -64,6 +65,27 @@ export default function CreateGame() {
         <Label>Your name</Label>
         <Input value={name} onChangeText={setName} placeholder="e.g. Mom" maxLength={20} />
 
+        <Label>Game mode</Label>
+        {(Object.keys(GAME_MODES) as GameMode[]).map((mode) => {
+          const selected = (settings.mode ?? 'everything') === mode;
+          return (
+            <Pressable
+              key={mode}
+              onPress={() => setSettings({ ...settings, mode })}
+              style={[styles.modeCard, selected && styles.modeCardSelected]}
+            >
+              <Text style={styles.modeEmoji}>{GAME_MODES[mode].emoji}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modeTitle, selected && { color: colors.white }]}>{GAME_MODES[mode].title}</Text>
+                <Text style={[styles.modeDetail, selected && { color: 'rgba(255,255,255,0.9)' }]}>
+                  {GAME_MODES[mode].detail}
+                </Text>
+              </View>
+              <Text style={[styles.modeCheck, selected && { color: colors.white }]}>{selected ? '●' : '○'}</Text>
+            </Pressable>
+          );
+        })}
+
         <Label>Slips each player writes</Label>
         <Stepper value={settings.namesPerPlayer} step={1} min={1} max={10}
           onChange={(v) => setSettings({ ...settings, namesPerPlayer: v })} />
@@ -107,6 +129,12 @@ const styles = StyleSheet.create({
   stepBtn: { backgroundColor: colors.cardStrong, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepBtnText: { color: colors.purple, fontSize: 24, fontWeight: '900' },
   stepValue: { color: colors.text, fontSize: 22, fontWeight: '900', minWidth: 56, textAlign: 'center' },
+  modeCard: { ...card, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 3, borderColor: 'transparent' },
+  modeCardSelected: { backgroundColor: colors.purple, borderColor: '#6237D9' },
+  modeEmoji: { fontSize: 30 },
+  modeTitle: { color: colors.text, fontSize: 18, fontWeight: '900' },
+  modeDetail: { color: colors.muted, fontSize: 14, fontWeight: '700', marginTop: 2 },
+  modeCheck: { color: colors.purple, fontSize: 22, fontWeight: '900' },
   skipRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   skipLabel: { color: colors.text, fontSize: 16, fontWeight: '700' },
   roundCard: { ...card, gap: 10 },
