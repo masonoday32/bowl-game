@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GameMode, dealCategories, differentCategory, shuffle } from './categories';
+import { type GameMode, dealCategories, differentCategory, shuffle } from './categories';
 import { cleanName, isExactDuplicate, isSimilar } from './names';
 import type { PlayState } from './play';
 import { supabase } from './supabase';
@@ -142,12 +142,54 @@ export function watchGame(code: string, onChange: (game: Game | null, players: P
   };
 }
 
+// ---- Pretend players, for trying the game out alone ----
+// They write their slips automatically, and the host's phone gives their clues.
+const PRETEND_NAMES = ['Pretend Pat', 'Pretend Sam', 'Pretend Lou', 'Pretend Max', 'Pretend Jo', 'Pretend Ray'];
+const PRETEND_SLIPS = [
+  'Pizza', 'The Eiffel Tower', 'Batman', 'A trampoline', 'Taylor Swift', 'Penguin', 'Disneyland', 'Toothbrush',
+  'Abraham Lincoln', 'Roller coaster', 'Spaghetti', 'Harry Potter', 'Volcano', 'Basketball', 'Christmas', 'Shrek',
+  'Hot air balloon', 'Grand Canyon', 'Bubble gum', 'Elvis', 'Snowman', 'Skateboard', 'Popcorn', 'Mickey Mouse',
+  'Lawn mower', 'Hawaii', 'Kangaroo', 'Birthday cake', 'Superman', 'Fire truck', 'Pancakes', 'The Moon',
+  'Sunglasses', 'Dinosaur', 'Beyoncé', 'Camping tent', 'Ice cream truck', 'Octopus', 'Scooby-Doo', 'Guitar',
+  'Bowling', 'Las Vegas', 'Waffles', 'Spider-Man', 'Thanksgiving', 'Rubber duck', 'Giraffe', 'New York City',
+];
+
+export const isPretend = (p: Pick<Player, 'id'> | null | undefined) => !!p?.id.startsWith('pretend-');
+
+export async function addPretendPlayer(code: string, players: Player[]) {
+  const used = new Set(players.map((p) => p.name));
+  const name = PRETEND_NAMES.find((n) => !used.has(n)) ?? `Pretend ${players.length + 1}`;
+  const team1 = players.filter((p) => p.team === 1).length;
+  const team2 = players.filter((p) => p.team === 2).length;
+  const id = `pretend-${Math.random().toString(36).slice(2, 10)}`;
+  const { error } = await supabase.from('players').insert({ id, game_code: code, name, team: team1 <= team2 ? 1 : 2 });
+  if (error) throw new Error(error.message);
+}
+
+export async function removePretendPlayers(code: string) {
+  await supabase.from('entries').delete().eq('game_code', code).like('player_id', 'pretend-%');
+  const { error } = await supabase.from('players').delete().eq('game_code', code).like('id', 'pretend-%');
+  if (error) throw new Error(error.message);
+}
+
 // Host: deal everyone a category and move the game to the name-writing phase.
 export async function startWriting(code: string, players: Player[], settings: Settings) {
   const categories = dealCategories(players.length, settings.mode, settings.customCategories);
+  const pretend = players.filter(isPretend);
+  const slips = shuffle(PRETEND_SLIPS);
+  if (pretend.length) {
+    await supabase.from('entries').delete().eq('game_code', code).like('player_id', 'pretend-%');
+    const rows = pretend.flatMap((p, i) =>
+      slips
+        .slice(i * settings.namesPerPlayer, (i + 1) * settings.namesPerPlayer)
+        .map((text) => ({ game_code: code, player_id: p.id, text })),
+    );
+    const { error } = await supabase.from('entries').insert(rows);
+    if (error) throw new Error(error.message);
+  }
   await Promise.all(
     players.map((p, i) =>
-      supabase.from('players').update({ category: categories[i], submitted: false }).eq('id', p.id),
+      supabase.from('players').update({ category: categories[i], submitted: isPretend(p) }).eq('id', p.id),
     ),
   );
   const { error } = await supabase.from('games').update({ status: 'writing' }).eq('code', code);

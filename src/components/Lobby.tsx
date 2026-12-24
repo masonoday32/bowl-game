@@ -1,7 +1,18 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GAME_MODES } from '@/lib/categories';
-import { Game, Player, ROUND_LABELS, canSkip, setTeam, shuffleTeams, startWriting } from '@/lib/game';
+import {
+  Game,
+  Player,
+  ROUND_LABELS,
+  addPretendPlayer,
+  canSkip,
+  isPretend,
+  removePretendPlayers,
+  setTeam,
+  shuffleTeams,
+  startWriting,
+} from '@/lib/game';
 import { Button, ErrorText, Screen, colors } from './ui';
 
 export type PhaseProps = { game: Game; players: Player[]; me: string; onLeave: () => void };
@@ -39,7 +50,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
   const renderPlayer = (p: Player) => (
     <Pressable key={p.id} onPress={() => cycleTeam(p)} style={[styles.chip, p.team ? { backgroundColor: teamColor(p.team), borderBottomColor: p.team === 1 ? colors.team1Dark : colors.team2Dark } : null]}>
       <Text style={[styles.chipText, p.team ? { color: colors.white } : null]}>
-        {p.name}{p.id === game.host_id ? ' 👑' : ''}{p.id === me ? ' (you)' : ''}
+        {isPretend(p) ? '🤖 ' : ''}{p.name}{p.id === game.host_id ? ' 👑' : ''}{p.id === me ? ' (you)' : ''}
       </Text>
     </Pressable>
   );
@@ -81,6 +92,24 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
           <>
             <Text style={styles.hint}>Tap a player to move them between teams.</Text>
             <Button title="Shuffle teams" onPress={() => shuffleTeams(players)} variant="secondary" />
+            <Button
+              title="🤖 Add a pretend player"
+              onPress={() => addPretendPlayer(game.code, players).catch((e) => setError(e.message))}
+              variant="secondary"
+            />
+            {players.some(isPretend) && (
+              <>
+                <Text style={styles.hint}>
+                  Pretend players write their slips by themselves. When it&apos;s their turn, you give the clues on
+                  your phone.
+                </Text>
+                <Button
+                  title="Remove pretend players"
+                  onPress={() => removePretendPlayers(game.code).catch((e) => setError(e.message))}
+                  variant="secondary"
+                />
+              </>
+            )}
             <ErrorText message={error} />
             <Button
               title={starting ? 'Starting…' : readyToStart ? 'Start writing slips' : 'Need a player on each team'}

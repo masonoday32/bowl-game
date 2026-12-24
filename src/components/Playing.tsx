@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ROUND_LABELS, canSkip } from '@/lib/game';
+import { ROUND_LABELS, canSkip, isPretend } from '@/lib/game';
 import {
   Entry,
   ROUND_RULES,
@@ -76,7 +76,10 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
 
   const remainingMs = turn ? turn.endsAt - now : 0;
   const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
-  const isGiver = turn?.giverId === me;
+  // The host gives clues for pretend players.
+  const hostId = game.host_id;
+  const isGiver =
+    !!turn && (turn.giverId === me || (me === hostId && isPretend({ id: turn.giverId })));
 
   // ---- Sounds ----
   // The buzzer when time runs out, on every phone.
@@ -349,7 +352,8 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
   }
 
   // ---- Waiting for the next clue-giver to start ----
-  const myTurn = giver?.id === me;
+  const playingFor = isHost && isPretend(giver) ? giver : null;
+  const myTurn = giver?.id === me || !!playingFor;
   const turnSeconds = state.carryMs ? Math.ceil(state.carryMs / 1000) : game.settings.secondsPerTurn[round];
   const showIntro = !state.lastTurn && introDoneFor !== state.roundIndex;
   const upNextColors = state.team === 1 ? [colors.team1, colors.team1Dark] : [colors.team2, colors.team2Dark];
@@ -379,10 +383,12 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
         <View style={[styles.upNext, { backgroundColor: upNextColors[0], borderBottomColor: upNextColors[1] }]}>
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={styles.upNextSmall}>UP NEXT · {teamName(state.team).toUpperCase()}</Text>
-            <Text style={styles.upNextName}>{myTurn ? "You're up!" : giver?.name ?? 'Nobody on this team'}</Text>
+            <Text style={styles.upNextName}>{playingFor ? `You're up for ${playingFor.name}!` : myTurn ? "You're up!" : giver?.name ?? 'Nobody on this team'}</Text>
             <Text style={styles.upNextText}>
               {myTurn
-                ? `Your team guesses. You get ${turnSeconds} seconds.`
+                ? playingFor
+                  ? `Give the clues for ${playingFor.name}. You get ${turnSeconds} seconds.`
+                  : `Your team guesses. You get ${turnSeconds} seconds.`
                 : myTeam === state.team
                   ? "You're guessing. Get ready!"
                   : `${teamName(state.team)} is up. Watch closely!`}
@@ -397,7 +403,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
         {myTurn && (
           <Button
             title={busy ? 'Starting…' : `Start turn (${turnSeconds}s)`}
-            onPress={() => run(() => startTurn(game.code, snapshot, me, players, game.settings.secondsPerTurn[round]))}
+            onPress={() => run(() => startTurn(game.code, snapshot, giver!.id, players, game.settings.secondsPerTurn[round]))}
             disabled={busy}
             big
           />
