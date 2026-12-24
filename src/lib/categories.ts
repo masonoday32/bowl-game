@@ -139,10 +139,15 @@ function shuffle<T>(items: T[]): T[] {
 
 // Different categories for each player, as long as there are enough to go around.
 export function dealCategories(count: number, mode?: GameMode, custom?: string[]): string[] {
-  const pool = categoriesFor(mode, custom);
-  const dealt: string[] = [];
-  while (dealt.length < count) dealt.push(...shuffle(pool));
-  return dealt.slice(0, count);
+  let pool = shuffle(categoriesFor(mode, custom));
+  if (pool.length < count) {
+    // Not enough to go around (e.g. only a few of your own): top up from the rest, never repeating.
+    const have = new Set(pool.map((c) => c.toLowerCase()));
+    pool = [...pool, ...shuffle(builtInCategories('everything')).filter((c) => !have.has(c.toLowerCase()))];
+  }
+  const dealt = pool.slice(0, count);
+  while (dealt.length < count) dealt.push(`${OPEN.everything} #${dealt.length + 1}`);
+  return dealt;
 }
 
 export function differentCategory(current: string | null, mode?: GameMode, custom?: string[]): string {

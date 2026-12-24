@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { type GameMode, dealCategories, differentCategory, shuffle } from './categories';
+import { type GameMode, cleanCategory, dealCategories, shuffle } from './categories';
 import { cleanName, isExactDuplicate, isSimilar } from './names';
 import type { PlayState } from './play';
 import { supabase } from './supabase';
@@ -196,11 +196,19 @@ export async function startWriting(code: string, players: Player[], settings: Se
   if (error) throw new Error(error.message);
 }
 
-export async function swapCategory(player: Player, settings: Settings) {
-  const { error } = await supabase
+// A player picks (or writes) their own category. No two players can have the same one.
+export async function chooseCategory(player: Player, text: string) {
+  const category = cleanCategory(text);
+  if (!category) throw new Error('Type a category first.');
+  const { data: others, error: readError } = await supabase
     .from('players')
-    .update({ category: differentCategory(player.category, settings.mode, settings.customCategories) })
-    .eq('id', player.id);
+    .select('id,name,category')
+    .eq('game_code', player.game_code)
+    .neq('id', player.id);
+  if (readError) throw new Error(readError.message);
+  const taken = others?.find((p) => p.category?.toLowerCase() === category.toLowerCase());
+  if (taken) throw new Error(`${taken.name} already has “${taken.category}”. Pick another one.`);
+  const { error } = await supabase.from('players').update({ category }).eq('id', player.id);
   if (error) throw new Error(error.message);
 }
 

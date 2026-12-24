@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SimilarNamesError, submitNames, swapCategory } from '@/lib/game';
-import { openCategory } from '@/lib/categories';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SimilarNamesError, chooseCategory, submitNames } from '@/lib/game';
+import { categoriesFor, openCategory } from '@/lib/categories';
 import { startPlaying } from '@/lib/play';
 import { PhaseProps, teamColor } from './Lobby';
 import { Bowl } from './Bowl';
@@ -15,10 +15,24 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [similarWarning, setSimilarWarning] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [ownCategory, setOwnCategory] = useState('');
 
   const isHost = game.host_id === me;
   const done = players.filter((p) => p.submitted);
   const everyoneDone = players.length > 0 && done.length === players.length;
+
+  // Categories other players already have, so nobody doubles up.
+  const takenBy = new Map(
+    players.filter((p) => p.id !== me && p.category).map((p) => [p.category!.toLowerCase(), p.name]),
+  );
+  const pick = (category: string) =>
+    run(async () => {
+      if (!player) return;
+      await chooseCategory(player, category);
+      setPicking(false);
+      setOwnCategory('');
+    });
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -94,7 +108,52 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
             <Text style={styles.small}>YOUR CATEGORY</Text>
             <Text style={styles.category}>{player.category ?? openCategory(game.settings.mode)}</Text>
           </View>
-          <Button title="Swap category" onPress={() => run(() => swapCategory(player, game.settings))} variant="secondary" disabled={busy} />
+          <Button
+            title={picking ? 'Keep this category' : 'Change category'}
+            onPress={() => setPicking(!picking)}
+            variant="secondary"
+            disabled={busy}
+          />
+          {picking && (
+            <View style={[card, { gap: 12 }]}>
+              <Label>Write your own</Label>
+              <View style={styles.addRow}>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    value={ownCategory}
+                    onChangeText={setOwnCategory}
+                    placeholder="Type a category"
+                    maxLength={40}
+                    onSubmitEditing={() => pick(ownCategory)}
+                    returnKeyType="done"
+                  />
+                </View>
+                <Pressable style={styles.useBtn} onPress={() => pick(ownCategory)} disabled={busy}>
+                  <Text style={styles.useBtnText}>Use it</Text>
+                </Pressable>
+              </View>
+              <Label>Or tap one</Label>
+              <View style={styles.chips}>
+                {categoriesFor(game.settings.mode, game.settings.customCategories).map((c) => {
+                  const owner = takenBy.get(c.toLowerCase());
+                  const mine = c.toLowerCase() === player.category?.toLowerCase();
+                  return (
+                    <Pressable
+                      key={c}
+                      disabled={!!owner || mine || busy}
+                      onPress={() => pick(c)}
+                      style={[styles.pickChip, mine && styles.pickChipMine, !!owner && styles.pickChipTaken]}
+                    >
+                      <Text style={[styles.pickChipText, mine && { color: colors.white }]}>
+                        {c}
+                        {owner ? ` · ${owner}` : ''}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
 
           <Label>
             Write {count} {count === 1 ? 'thing' : 'things'} that fit your category. Keep them secret!
@@ -147,5 +206,20 @@ const styles = StyleSheet.create({
     borderBottomColor: '#6237D9',
   },
   status: { fontSize: 18, fontWeight: '800' },
+  addRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  useBtn: {
+    backgroundColor: colors.purple,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 4,
+    borderBottomColor: '#6237D9',
+  },
+  useBtnText: { color: colors.white, fontWeight: '900', fontSize: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pickChip: { backgroundColor: colors.cardStrong, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7 },
+  pickChipMine: { backgroundColor: colors.purple },
+  pickChipTaken: { opacity: 0.35 },
+  pickChipText: { color: colors.text, fontWeight: '700', fontSize: 14 },
   hint: { color: colors.muted, textAlign: 'center', fontWeight: '700' },
 });
