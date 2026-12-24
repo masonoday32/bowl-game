@@ -3,7 +3,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { SimilarNamesError, submitNames, swapCategory } from '@/lib/game';
 import { startPlaying } from '@/lib/play';
 import { PhaseProps, teamColor } from './Lobby';
-import { Button, ErrorText, Input, Label, Screen, colors } from './ui';
+import { Bowl } from './Bowl';
+import { Button, ErrorText, Input, Label, Screen, card, colors } from './ui';
 
 export function Writing({ game, players, me, onLeave }: PhaseProps) {
   const player = players.find((p) => p.id === me);
@@ -61,8 +62,11 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
     return (
       <Screen>
         <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }}>
-          <Text style={styles.title}>Your names are in the bowl 🥣</Text>
-          {waitingList}
+          <Text style={styles.title}>Your slips are in the bowl!</Text>
+          <View style={{ alignItems: 'center' }}>
+            <Bowl count={done.length * count} width={220} popKey={done.length} />
+          </View>
+          <View style={card}>{waitingList}</View>
           <ErrorText message={error} />
           {isHost ? (
             <Button
@@ -75,7 +79,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
               {everyoneDone ? 'Waiting for the host to start…' : 'Waiting for everyone to finish…'}
             </Text>
           )}
-          <Button title="Change my names" onPress={() => setEditing(true)} variant="secondary" />
+          <Button title="Change my slips" onPress={() => setEditing(true)} variant="secondary" />
         </ScrollView>
       </Screen>
     );
@@ -85,19 +89,21 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
     <Screen>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-          <Text style={styles.small}>YOUR CATEGORY</Text>
-          <Text style={styles.category}>{player.category ?? 'Anyone famous'}</Text>
+          <View style={styles.categoryCard}>
+            <Text style={styles.small}>YOUR CATEGORY</Text>
+            <Text style={styles.category}>{player.category ?? 'Anything at all'}</Text>
+          </View>
           <Button title="Swap category" onPress={() => run(() => swapCategory(player))} variant="secondary" disabled={busy} />
 
           <Label>
-            Write {count} {count === 1 ? 'name' : 'names'}. Keep them secret!
+            Write {count} {count === 1 ? 'thing' : 'things'} that fit your category. Keep them secret!
           </Label>
           {names.map((value, i) => (
             <Input
               key={i}
               value={value}
               onChangeText={(t) => setNames(names.map((n, j) => (j === i ? t : n)))}
-              placeholder={`Name ${i + 1}`}
+              placeholder={`Slip ${i + 1}`}
               maxLength={40}
               autoCapitalize="words"
               autoCorrect={false}
@@ -119,7 +125,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
               disabled={busy}
             />
           )}
-          {waitingList}
+          <View style={card}>{waitingList}</View>
           <Button title="Leave game" onPress={onLeave} variant="secondary" />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -128,9 +134,17 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.text, fontSize: 28, fontWeight: '800' },
-  small: { color: colors.muted, fontWeight: '700', letterSpacing: 2, textAlign: 'center' },
-  category: { color: colors.accent, fontSize: 32, fontWeight: '900', textAlign: 'center' },
+  title: { color: colors.text, fontSize: 28, fontWeight: '900', textAlign: 'center' },
+  small: { color: 'rgba(255,255,255,0.85)', fontWeight: '900', letterSpacing: 2, textAlign: 'center' },
+  category: { color: colors.white, fontSize: 32, fontWeight: '900', textAlign: 'center' },
+  categoryCard: {
+    backgroundColor: colors.purple,
+    borderRadius: 22,
+    padding: 18,
+    gap: 4,
+    borderBottomWidth: 6,
+    borderBottomColor: '#6237D9',
+  },
   status: { fontSize: 18, fontWeight: '800' },
-  hint: { color: colors.muted, textAlign: 'center' },
+  hint: { color: colors.muted, textAlign: 'center', fontWeight: '700' },
 });

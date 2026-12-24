@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { Button, Screen, Title, colors } from '@/components/ui';
+import { Button, Screen, Title, card, colors } from '@/components/ui';
 import { SETTING_LABELS, SettingName, anySoundOn, setAllSounds, setSetting, useSoundSettings } from '@/lib/sounds';
 
 export default function Settings() {
@@ -28,8 +28,8 @@ export default function Settings() {
             <Switch
               value={settings[name]}
               onValueChange={(on) => setSetting(name, on)}
-              trackColor={{ false: 'rgba(255,255,255,0.2)', true: colors.good }}
-              thumbColor={colors.text}
+              trackColor={{ false: colors.track, true: colors.good }}
+              thumbColor={colors.white}
             />
           </View>
         ))}
@@ -42,14 +42,7 @@ export default function Settings() {
 
 const styles = StyleSheet.create({
   note: { color: colors.muted, fontSize: 15, fontWeight: '600', marginTop: -8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: 'rgba(0,0,0,0.25)',
-    borderRadius: 18,
-    padding: 16,
-  },
+  row: { ...card, flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { color: colors.text, fontSize: 18, fontWeight: '800' },
   detail: { color: colors.muted, fontSize: 14, fontWeight: '600', marginTop: 2 },
 });

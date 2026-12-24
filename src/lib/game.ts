@@ -16,12 +16,16 @@ export type Settings = {
   namesPerPlayer: number;
   roundOrder: RoundType[];
   secondsPerTurn: Record<RoundType, number>;
+  skipAllowed?: Record<RoundType, boolean>; // missing in games made before this setting existed: skipping allowed
 };
+
+export const canSkip = (settings: Settings, round: RoundType) => settings.skipAllowed?.[round] ?? true;
 
 export const DEFAULT_SETTINGS: Settings = {
   namesPerPlayer: 5,
   roundOrder: ['describe', 'one-word', 'acting'],
   secondsPerTurn: { describe: 60, 'one-word': 60, acting: 60 },
+  skipAllowed: { describe: true, 'one-word': true, acting: true },
 };
 
 export type Game = {
@@ -170,7 +174,7 @@ export class SimilarNamesError extends Error {
 // or (unless allowSimilar) look like a misspelling of a name already in it.
 export async function submitNames(code: string, playerId: string, names: string[], allowSimilar = false) {
   const cleaned = names.map(cleanName);
-  if (cleaned.some((n) => !n)) throw new Error('Fill in every name.');
+  if (cleaned.some((n) => !n)) throw new Error('Fill in every slip.');
 
   const { data: existing, error } = await supabase
     .from('entries')

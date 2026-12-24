@@ -4,29 +4,25 @@ import * as Haptics from 'expo-haptics';
 import { useSyncExternalStore } from 'react';
 
 const FILES = {
-  start: require('../../assets/sounds/start.wav'),
   ding: require('../../assets/sounds/ding.wav'),
   skip: require('../../assets/sounds/skip.wav'),
   tick: require('../../assets/sounds/tick.wav'),
   buzzer: require('../../assets/sounds/buzzer.wav'),
-  fanfare: require('../../assets/sounds/fanfare.wav'),
 };
 export type SoundName = keyof typeof FILES;
 export type SettingName = SoundName | 'vibrate';
 
 // Shown on the settings screen, in this order.
 export const SETTING_LABELS: Record<SettingName, { title: string; detail: string }> = {
-  start: { title: 'Turn start', detail: 'Jingle when a turn begins' },
   ding: { title: 'Got it', detail: 'Chime on each correct guess' },
   skip: { title: 'Skip', detail: 'Whoosh when a name is skipped' },
-  tick: { title: 'Countdown ticks', detail: 'Ticks in the last 5 seconds' },
+  tick: { title: 'Countdown', detail: 'Beeps at 5, 4, 3, 2, 1 seconds left' },
   buzzer: { title: "Time's up buzzer", detail: 'Buzzer when the timer hits zero' },
-  fanfare: { title: 'Round over', detail: 'Fanfare at the end of a round and game' },
   vibrate: { title: 'Vibration', detail: 'Buzz the phone on guesses and time up' },
 };
 
 export type SoundSettings = Record<SettingName, boolean>;
-const DEFAULTS: SoundSettings = { start: true, ding: true, skip: true, tick: true, buzzer: true, fanfare: true, vibrate: true };
+const DEFAULTS: SoundSettings = { ding: true, skip: true, tick: true, buzzer: true, vibrate: true };
 const STORAGE_KEY = 'soundSettings';
 
 // One shared copy of the settings for the whole app, saved on this phone.
@@ -37,7 +33,10 @@ const emit = () => listeners.forEach((l) => l());
 AsyncStorage.getItem(STORAGE_KEY)
   .then((saved) => {
     if (saved) {
-      settings = { ...DEFAULTS, ...JSON.parse(saved) };
+      const parsed = JSON.parse(saved);
+      settings = Object.fromEntries(
+        (Object.keys(DEFAULTS) as SettingName[]).map((k) => [k, typeof parsed[k] === 'boolean' ? parsed[k] : DEFAULTS[k]]),
+      ) as SoundSettings;
       emit();
     }
   })
@@ -76,12 +75,10 @@ export function vibrate(type: Haptics.NotificationFeedbackType) {
 
 export function useSounds() {
   const players: Record<SoundName, AudioPlayer> = {
-    start: useAudioPlayer(FILES.start),
     ding: useAudioPlayer(FILES.ding),
     skip: useAudioPlayer(FILES.skip),
     tick: useAudioPlayer(FILES.tick),
     buzzer: useAudioPlayer(FILES.buzzer),
-    fanfare: useAudioPlayer(FILES.fanfare),
   };
 
   const play = (name: SoundName) => {
