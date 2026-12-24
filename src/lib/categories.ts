@@ -2,12 +2,13 @@
 // game mode can pick which groups to deal from. Kept broad: a bowl full of only
 // comedians lets you just say "comedian".
 
-export type GameMode = 'everything' | 'people' | 'no-people';
+export type GameMode = 'everything' | 'people' | 'no-people' | 'custom';
 
 export const GAME_MODES: Record<GameMode, { emoji: string; title: string; detail: string }> = {
   everything: { emoji: '🎉', title: 'Everything', detail: 'People, places, things, all mixed up' },
   people: { emoji: '🧑', title: 'People only', detail: 'Famous people, characters, and people you know' },
   'no-people': { emoji: '🌍', title: 'No people', detail: 'Places, things, foods, animals, and activities' },
+  custom: { emoji: '✏️', title: 'Only mine', detail: 'Just the categories you write below' },
 };
 
 const PEOPLE = [
@@ -92,15 +93,37 @@ const THINGS = [
 
 const OPEN: Record<GameMode, string> = {
   everything: 'Anything at all',
+  custom: 'Anything at all',
   people: 'Anyone at all',
   'no-people': 'Anything that isn’t a person',
 };
 
-export function categoriesFor(mode: GameMode = 'everything'): string[] {
+// The categories that come with a mode (not counting the host's own).
+export function builtInCategories(mode: GameMode = 'everything'): string[] {
+  if (mode === 'custom') return [];
   if (mode === 'people') return [...PEOPLE, OPEN.people];
   if (mode === 'no-people') return [...THINGS, OPEN['no-people']];
   // Everything: mostly things, with the broadest people categories mixed in.
   return [...PEOPLE.slice(0, 6), ...THINGS, OPEN.everything];
+}
+
+// Tidies a category the host typed. Returns null if it's blank.
+export function cleanCategory(text: string): string | null {
+  const cleaned = text.trim().replace(/\s+/g, ' ');
+  return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : null;
+}
+
+// Everything that can be dealt: the mode's categories plus the host's own, without repeats.
+export function categoriesFor(mode: GameMode = 'everything', custom: string[] = []): string[] {
+  const all = mode === 'custom' ? [...custom] : [...builtInCategories(mode), ...custom];
+  const seen = new Set<string>();
+  const unique = all.filter((c) => {
+    const key = c.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return unique.length ? unique : [OPEN.everything];
 }
 
 export const openCategory = (mode: GameMode = 'everything') => OPEN[mode];
@@ -115,15 +138,16 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 // Different categories for each player, as long as there are enough to go around.
-export function dealCategories(count: number, mode?: GameMode): string[] {
-  const pool = categoriesFor(mode);
+export function dealCategories(count: number, mode?: GameMode, custom?: string[]): string[] {
+  const pool = categoriesFor(mode, custom);
   const dealt: string[] = [];
   while (dealt.length < count) dealt.push(...shuffle(pool));
   return dealt.slice(0, count);
 }
 
-export function differentCategory(current: string | null, mode?: GameMode): string {
-  const options = categoriesFor(mode).filter((c) => c !== current);
+export function differentCategory(current: string | null, mode?: GameMode, custom?: string[]): string {
+  const pool = categoriesFor(mode, custom);
+  const options = pool.length > 1 ? pool.filter((c) => c !== current) : pool;
   return options[Math.floor(Math.random() * options.length)];
 }
 

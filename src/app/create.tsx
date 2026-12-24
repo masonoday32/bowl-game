@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { GAME_MODES, GameMode } from '@/lib/categories';
+import { GAME_MODES, GameMode, builtInCategories, cleanCategory } from '@/lib/categories';
 import { DEFAULT_SETTINGS, ROUND_LABELS, RoundType, Settings, canSkip, createGame } from '@/lib/game';
 import { Button, ErrorText, Input, Label, Screen, Title, card, colors } from '@/components/ui';
 
@@ -26,6 +26,19 @@ export default function CreateGame() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [peek, setPeek] = useState<GameMode | null>(null);
+  const [newCategory, setNewCategory] = useState('');
+  const custom = settings.customCategories ?? [];
+
+  const addCategory = () => {
+    const cleaned = cleanCategory(newCategory);
+    if (!cleaned) return;
+    if (custom.some((c) => c.toLowerCase() === cleaned.toLowerCase())) return setNewCategory('');
+    setSettings({ ...settings, customCategories: [...custom, cleaned] });
+    setNewCategory('');
+  };
+  const removeCategory = (c: string) =>
+    setSettings({ ...settings, customCategories: custom.filter((x) => x !== c) });
 
   const moveRound = (index: number, dir: -1 | 1) => {
     const order = [...settings.roundOrder];
@@ -46,6 +59,8 @@ export default function CreateGame() {
 
   const submit = async () => {
     if (!name.trim()) return setError('Enter your name.');
+    if (settings.mode === 'custom' && custom.length === 0)
+      return setError('Add at least one of your own categories, or pick another game mode.');
     setBusy(true);
     setError(null);
     try {
@@ -85,6 +100,52 @@ export default function CreateGame() {
             </Pressable>
           );
         })}
+        {(settings.mode ?? 'everything') !== 'custom' && (
+          <Pressable onPress={() => setPeek(peek ? null : settings.mode ?? 'everything')} hitSlop={8}>
+            <Text style={styles.link}>
+              {peek ? 'Hide categories ▲' : `See the ${GAME_MODES[settings.mode ?? 'everything'].title} categories ▼`}
+            </Text>
+          </Pressable>
+        )}
+        {peek && (settings.mode ?? 'everything') !== 'custom' && (
+          <View style={[card, styles.chips]}>
+            {builtInCategories(settings.mode).map((c) => (
+              <Text key={c} style={styles.peekChip}>{c}</Text>
+            ))}
+          </View>
+        )}
+
+        <Label>Your own categories</Label>
+        <Text style={styles.note}>
+          {settings.mode === 'custom'
+            ? 'Only these will be handed out.'
+            : 'Optional. These get mixed in with the game mode’s categories.'}
+        </Text>
+        <View style={styles.addRow}>
+          <View style={{ flex: 1 }}>
+            <Input
+              value={newCategory}
+              onChangeText={setNewCategory}
+              placeholder="e.g. Things Grandpa says"
+              maxLength={40}
+              onSubmitEditing={addCategory}
+              returnKeyType="done"
+              submitBehavior="submit"
+            />
+          </View>
+          <Pressable style={styles.addBtn} onPress={addCategory}>
+            <Text style={styles.addBtnText}>Add</Text>
+          </Pressable>
+        </View>
+        {custom.length > 0 && (
+          <View style={styles.chips}>
+            {custom.map((c) => (
+              <Pressable key={c} onPress={() => removeCategory(c)} style={styles.customChip}>
+                <Text style={styles.customChipText}>{c}  ✕</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         <Label>Slips each player writes</Label>
         <Stepper value={settings.namesPerPlayer} step={1} min={1} max={10}
@@ -129,6 +190,31 @@ const styles = StyleSheet.create({
   stepBtn: { backgroundColor: colors.cardStrong, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepBtnText: { color: colors.purple, fontSize: 24, fontWeight: '900' },
   stepValue: { color: colors.text, fontSize: 22, fontWeight: '900', minWidth: 56, textAlign: 'center' },
+  link: { color: colors.purple, fontWeight: '900', fontSize: 15, textAlign: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  peekChip: {
+    color: colors.text,
+    backgroundColor: colors.cardStrong,
+    fontWeight: '700',
+    fontSize: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  note: { color: colors.muted, fontSize: 14, fontWeight: '700', marginTop: -6 },
+  addRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  addBtn: {
+    backgroundColor: colors.purple,
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 4,
+    borderBottomColor: '#6237D9',
+  },
+  addBtnText: { color: colors.white, fontWeight: '900', fontSize: 16 },
+  customChip: { backgroundColor: colors.orange, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 },
+  customChipText: { color: colors.white, fontWeight: '800', fontSize: 15 },
   modeCard: { ...card, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 3, borderColor: 'transparent' },
   modeCardSelected: { backgroundColor: colors.purple, borderColor: '#6237D9' },
   modeEmoji: { fontSize: 30 },

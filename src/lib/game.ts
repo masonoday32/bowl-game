@@ -17,6 +17,7 @@ export type Settings = {
   roundOrder: RoundType[];
   secondsPerTurn: Record<RoundType, number>;
   mode?: GameMode; // missing in older games: everything
+  customCategories?: string[]; // the host's own categories
   skipAllowed?: Record<RoundType, boolean>; // missing in games made before this setting existed: skipping allowed
 };
 
@@ -142,8 +143,8 @@ export function watchGame(code: string, onChange: (game: Game | null, players: P
 }
 
 // Host: deal everyone a category and move the game to the name-writing phase.
-export async function startWriting(code: string, players: Player[], mode?: GameMode) {
-  const categories = dealCategories(players.length, mode);
+export async function startWriting(code: string, players: Player[], settings: Settings) {
+  const categories = dealCategories(players.length, settings.mode, settings.customCategories);
   await Promise.all(
     players.map((p, i) =>
       supabase.from('players').update({ category: categories[i], submitted: false }).eq('id', p.id),
@@ -153,10 +154,10 @@ export async function startWriting(code: string, players: Player[], mode?: GameM
   if (error) throw new Error(error.message);
 }
 
-export async function swapCategory(player: Player, mode?: GameMode) {
+export async function swapCategory(player: Player, settings: Settings) {
   const { error } = await supabase
     .from('players')
-    .update({ category: differentCategory(player.category, mode) })
+    .update({ category: differentCategory(player.category, settings.mode, settings.customCategories) })
     .eq('id', player.id);
   if (error) throw new Error(error.message);
 }

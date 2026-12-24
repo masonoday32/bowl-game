@@ -94,7 +94,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
             <Text style={styles.small}>YOUR CATEGORY</Text>
             <Text style={styles.category}>{player.category ?? openCategory(game.settings.mode)}</Text>
           </View>
-          <Button title="Swap category" onPress={() => run(() => swapCategory(player, game.settings.mode))} variant="secondary" disabled={busy} />
+          <Button title="Swap category" onPress={() => run(() => swapCategory(player, game.settings))} variant="secondary" disabled={busy} />
 
           <Label>
             Write {count} {count === 1 ? 'thing' : 'things'} that fit your category. Keep them secret!
