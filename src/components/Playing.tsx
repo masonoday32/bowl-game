@@ -84,14 +84,36 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
   const isGiver =
     !!turn && (turn.giverId === me || (me === hostId && isPretend({ id: turn.giverId })));
 
+  // ---- Sounds on every other phone ----
+  // Played when the game itself changes (a word guessed, a turn ending), never from this
+  // phone's clock, so the whole room hears them together. The clue-giver's phone plays its
+  // own sounds right away, so it's skipped here.
+  const heard = useRef<{ turnId: string | null; guessed: number; giverId: string | null } | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const now = { turnId: turn?.id ?? null, guessed: turn?.guessed.length ?? 0, giverId: turn?.giverId ?? null };
+    const before = heard.current;
+    heard.current = now;
+    if (!before) return; // just opened the game: nothing new to hear yet
+    const wasMine = (giverId: string | null) =>
+      !!giverId && (giverId === me || (me === game.host_id && isPretend({ id: giverId })));
+    if (now.turnId && now.turnId === before.turnId && now.guessed > before.guessed && !wasMine(now.giverId)) {
+      soundsRef.current.play('ding');
+    }
+    if (before.turnId && before.turnId !== now.turnId && !wasMine(before.giverId)) {
+      // The turn ended. Time ran out → buzzer; the bowl emptied → the last word's ding.
+      soundsRef.current.play(state.phase === 'roundOver' ? 'ding' : 'buzzer');
+    }
+  }, [state, turn, me, game.host_id]);
+
   // Time's up. The clue-giver's phone ends the turn; anyone else steps in if it's 3s overdue.
   useEffect(() => {
     if (!turn || !snapshot) return;
     const overdue = isGiver ? remainingMs <= 0 : remainingMs < -3000;
     if (!overdue || endingTurn.current === turn.id) return;
     endingTurn.current = turn.id;
-    // Sounds only play on the clue-giver's phone: phones' clocks differ a little, so
-    // buzzing everywhere went off at odd times. Not if the app was just reopened late.
+    // The clue-giver's phone buzzes the moment its own timer hits zero (not if the
+    // app was just reopened late). Everyone else buzzes when the turn actually ends, below.
     if (isGiver && remainingMs > -2000) {
       soundsRef.current.play('buzzer');
       vibrate(Haptics.NotificationFeedbackType.Warning);

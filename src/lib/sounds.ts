@@ -79,11 +79,9 @@ export function useSounds() {
     if (!settings[name]) return;
     try {
       const player = players[name];
-      // Rewind first, then play, so a sound can play again right after it last did.
-      player
-        .seekTo(0)
-        .catch(() => {})
-        .finally(() => player.play());
+      // Rewind, then play: the replay pattern from the expo-audio docs.
+      player.seekTo(0);
+      player.play();
     } catch {
       // a missed sound effect should never break the game
     }
