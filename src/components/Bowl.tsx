@@ -4,7 +4,8 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import Svg, { Defs, Ellipse, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { colors } from './ui';
 
-const SLIP_COLORS = ['#FFE27A', '#9FDCFF', '#FFB3C8', '#A6F0CB', '#D6C7FF', '#FFC999'];
+// Plain paper, a touch warmer or cooler from slip to slip, like torn notebook paper.
+const PAPER = ['#FFFFFF', '#FFFDF6', '#FBF7EC', '#F7F4EE'];
 const MAX_DRAWN = 30; // past this the pile just looks full
 
 // Same "random" layout every render, so slips don't jump around.
@@ -23,7 +24,7 @@ function pileLayout(count: number): SlipSpot[] {
     const x = 34 + seeded(i + 1) * 132;
     const curve = 1 - ((x - 100) / 72) ** 2;
     const y = 70 - seeded(i + 101) * Math.max(4, peak * curve);
-    spots.push({ x, y, rotate: seeded(i + 201) * 90 - 45, color: SLIP_COLORS[i % SLIP_COLORS.length] });
+    spots.push({ x, y, rotate: seeded(i + 201) * 90 - 45, color: PAPER[i % PAPER.length] });
   }
   return spots.sort((a, b) => b.y - a.y); // back of the pile first
 }
@@ -46,34 +47,34 @@ export function Bowl({ count, width = 200, popKey }: { count: number; width?: nu
       <Svg width={width} height={height} viewBox="0 0 200 150">
         <Defs>
           <LinearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#A47BFF" />
-            <Stop offset="1" stopColor="#6B3FE0" />
+            <Stop offset="0" stopColor="#5579D6" />
+            <Stop offset="1" stopColor={colors.purpleDark} />
           </LinearGradient>
         </Defs>
         {/* inside of the bowl */}
-        <Ellipse cx="100" cy="62" rx="92" ry="18" fill="#4E2AB8" />
-        <Path d="M8,62 A92,18 0 0 1 192,62" stroke="#C7B2FF" strokeWidth="5" fill="none" />
+        <Ellipse cx="100" cy="62" rx="92" ry="18" fill="#22397A" />
         {spots.map((s, i) => (
           <G key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rotate})`}>
-            <Rect x="-13" y="-8" width="26" height="16" rx="3" fill={s.color} stroke="rgba(43,34,87,0.25)" strokeWidth="1" />
-            <Line x1="0" y1="-8" x2="0" y2="8" stroke="rgba(43,34,87,0.25)" strokeWidth="1" />
+            {/* a folded piece of paper: crease down the middle, one faint ruled line */}
+            <Rect x="-13" y="-8" width="26" height="16" rx="1" fill={s.color} stroke="#C9CCD3" strokeWidth="0.8" />
+            <Rect x="0" y="-8" width="13" height="16" fill="#000000" opacity="0.05" />
+            <Line x1="0" y1="-8" x2="0" y2="8" stroke="#BFC3CC" strokeWidth="0.8" />
+            <Line x1="-10" y1="2" x2="-3" y2="2" stroke="#9DB5E0" strokeWidth="0.7" opacity="0.8" />
           </G>
         ))}
         {/* front of the bowl, in front of the slips */}
         <Path d="M8,62 A92,18 0 0 0 192,62 A92,80 0 0 1 8,62 Z" fill="url(#body)" />
-        <Path d="M8,62 A92,18 0 0 0 192,62" stroke="#C7B2FF" strokeWidth="5" fill="none" />
-        <Path d="M30,90 Q60,128 112,132" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="7" strokeLinecap="round" fill="none" />
-        {/* polka dots */}
-        {[
-          [70, 108],
-          [100, 118],
-          [130, 108],
-          [155, 92],
-          [45, 92],
-        ].map(([x, y], i) => (
-          <Ellipse key={i} cx={x} cy={y} rx="6" ry="5" fill={SLIP_COLORS[i]} opacity="0.9" />
-        ))}
+        <Path d="M8,62 A92,18 0 0 0 192,62" stroke="#FFFFFF" strokeWidth="5" fill="none" />
+        <Path d="M8,62 A92,18 0 0 1 192,62" stroke="#E8EEFB" strokeWidth="4" fill="none" />
+        <Path d="M26,88 Q44,116 76,128" stroke="#FFFFFF" strokeOpacity="0.25" strokeWidth="6" strokeLinecap="round" fill="none" />
       </Svg>
+      {/* the name on the front of the bowl (regular text, so it uses the app's bold font) */}
+      <Text
+        pointerEvents="none"
+        style={[styles.bowlName, { top: height * 0.6, fontSize: width * 0.095, letterSpacing: width * 0.012 }]}
+      >
+        BOWL GAME
+      </Text>
       <Animated.View
         pointerEvents="none"
         style={[
@@ -81,7 +82,7 @@ export function Bowl({ count, width = 200, popKey }: { count: number; width?: nu
           {
             left: width / 2 - 18,
             top: height * 0.32,
-            backgroundColor: colors.accent,
+            backgroundColor: '#FFFFFF',
             opacity: pop.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
             transform: [
               { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [0, -height * 0.7] }) },
@@ -90,7 +91,9 @@ export function Bowl({ count, width = 200, popKey }: { count: number; width?: nu
             ],
           },
         ]}
-      />
+      >
+        <View style={styles.crease} />
+      </Animated.View>
     </View>
   );
 }
@@ -152,7 +155,7 @@ export function BowlFillIntro({ total, title, onDone }: { total: number; title: 
                 {
                   left: 0,
                   top: 0,
-                  backgroundColor: SLIP_COLORS[i % SLIP_COLORS.length],
+                  backgroundColor: PAPER[i % PAPER.length],
                   opacity: a.interpolate({ inputRange: [0, 0.05, 0.9, 1], outputRange: [0, 1, 1, 0] }),
                   transform: [
                     { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [startX, endX] }) },
@@ -166,12 +169,14 @@ export function BowlFillIntro({ total, title, onDone }: { total: number; title: 
                   ],
                 },
               ]}
-            />
+            >
+              <View style={styles.crease} />
+            </Animated.View>
           );
         })}
       </View>
       <Text style={styles.introCount}>
-        {shown} {shown === 1 ? 'slip' : 'slips'} in the bowl
+        {shown} {shown === 1 ? 'word' : 'words'} in the bowl
       </Text>
       <Animated.Text
         style={[
@@ -208,10 +213,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 36,
     height: 22,
-    borderRadius: 4,
+    borderRadius: 1,
     borderWidth: 1,
-    borderColor: 'rgba(43,34,87,0.25)',
+    borderColor: '#C9CCD3',
+    shadowColor: '#000000',
+    shadowOpacity: 0.12,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
   },
+  bowlName: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: '#FFFFFF', fontWeight: '900' },
+  crease: { position: 'absolute', left: 17, top: 0, bottom: 0, width: 1, backgroundColor: '#BFC3CC' },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.bg,
@@ -223,7 +234,7 @@ const styles = StyleSheet.create({
   introTitle: { color: colors.text, fontSize: 30, fontWeight: '900', textAlign: 'center', paddingHorizontal: 24 },
   introCount: { color: colors.muted, fontSize: 18, fontWeight: '800' },
   introGo: { color: colors.purple, fontSize: 44, fontWeight: '900' },
-  introSkip: { color: '#B3ADCC', fontSize: 14, fontWeight: '700', position: 'absolute', bottom: 48 },
+  introSkip: { color: colors.faint, fontSize: 14, fontWeight: '700', position: 'absolute', bottom: 48 },
   reveal: {
     backgroundColor: colors.good,
     borderRadius: 18,

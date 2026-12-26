@@ -77,7 +77,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
     return (
       <Screen>
         <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }}>
-          <Text style={styles.title}>Your slips are in the bowl!</Text>
+          <Text style={styles.title}>Your words are in the bowl!</Text>
           <View style={{ alignItems: 'center' }}>
             <Bowl count={done.length * count} width={220} popKey={done.length} />
           </View>
@@ -94,7 +94,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
               {everyoneDone ? 'Waiting for the host to start…' : 'Waiting for everyone to finish…'}
             </Text>
           )}
-          <Button title="Change my slips" onPress={() => setEditing(true)} variant="secondary" />
+          <Button title="Change my words" onPress={() => setEditing(true)} variant="secondary" />
         </ScrollView>
       </Screen>
     );
@@ -163,7 +163,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
               key={i}
               value={value}
               onChangeText={(t) => setNames(names.map((n, j) => (j === i ? t : n)))}
-              placeholder={`Slip ${i + 1}`}
+              placeholder={`Word ${i + 1}`}
               maxLength={40}
               autoCapitalize="words"
               autoCorrect={false}
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 4,
     borderBottomWidth: 6,
-    borderBottomColor: '#6237D9',
+    borderBottomColor: colors.purpleDark,
   },
   status: { fontSize: 18, fontWeight: '800' },
   addRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 4,
-    borderBottomColor: '#6237D9',
+    borderBottomColor: colors.purpleDark,
   },
   useBtnText: { color: colors.white, fontWeight: '900', fontSize: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

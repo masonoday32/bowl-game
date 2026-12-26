@@ -22,6 +22,7 @@ import {
 } from '@/lib/play';
 import { anySoundOn, useSoundSettings, useSounds, vibrate } from '@/lib/sounds';
 import { Bowl, BowlFillIntro, GuessReveal } from './Bowl';
+import { Celebration, GameStats } from './GameOver';
 import { PhaseProps, teamColor } from './Lobby';
 import { Button, ErrorText, Screen, card, colors, confirmFirst, gradients, LeaveDoor } from './ui';
 
@@ -60,6 +61,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [introDoneFor, setIntroDoneFor] = useState<number | null>(null);
+  const [celebrated, setCelebrated] = useState(false);
   const endingTurn = useRef<string | null>(null);
 
   const state = snapshot?.state ?? null;
@@ -166,7 +168,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
           style={[
             styles.scoreBox,
             { backgroundColor: teamColor(t), borderBottomColor: t === 1 ? colors.team1Dark : colors.team2Dark },
-            state.team !== t && state.phase === 'ready' && { opacity: 0.5 },
+            state.team !== t && state.phase === 'ready' && game.status !== 'finished' && { opacity: 0.5 },
           ]}
         >
           <Text style={styles.scoreTeam}>{teamName(t).toUpperCase()}</Text>
@@ -203,25 +205,17 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
             <View />
             {muteButton}
           </View>
-          <Text style={{ fontSize: 96, textAlign: 'center' }}>{winner ? '🏆' : '🤝'}</Text>
+          <Text style={{ fontSize: 80, textAlign: 'center' }}>{winner ? '🏆' : '🤝'}</Text>
           <Text style={[styles.huge, winner && { color: winner === 1 ? colors.team1Dark : colors.team2Dark }]}>
             {winner ? `${teamName(winner)} wins!` : "It's a tie!"}
           </Text>
           {scoreboard}
-          <View style={card}>
-            {rounds.map((r, i) => (
-              <View key={r} style={styles.roundLine}>
-                <Text style={styles.roundLineName}>{ROUND_LABELS[r]}</Text>
-                <Text style={[styles.roundLineScore, { color: colors.team1Dark }]}>{state.roundScores[i]?.[1] ?? 0}</Text>
-                <Text style={styles.roundLineName}>–</Text>
-                <Text style={[styles.roundLineScore, { color: colors.team2Dark }]}>{state.roundScores[i]?.[2] ?? 0}</Text>
-              </View>
-            ))}
-          </View>
+          <GameStats state={state} players={players} rounds={rounds} />
           <ErrorText message={error} />
           {isHost && <Button title="Play again (same teams)" onPress={() => run(() => playAgain(game.code))} disabled={busy} />}
           <LeaveDoor onLeave={onLeave} />
         </ScrollView>
+        {!celebrated && <Celebration winner={winner} onDone={() => setCelebrated(true)} />}
       </Screen>
     );
   }
@@ -257,7 +251,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
               <Text style={styles.roundName}>{ROUND_LABELS[next]}</Text>
               <Text style={styles.rule}>{ROUND_RULES[next]}</Text>
               <Text style={styles.rule}>
-                All the slips go back in the bowl.{canSkip(game.settings, next) ? '' : ' No skipping this round.'}
+                All the words go back in the bowl.{canSkip(game.settings, next) ? '' : ' No skipping this round.'}
               </Text>
               {state.carryMs && giver && (
                 <Text style={[styles.rule, { color: colors.text, fontWeight: '800' }]}>
@@ -312,7 +306,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
           </View>
         ) : (
           <Text style={[styles.hint, { color: teamColor(state.team) }]}>
-            {teamName(state.team)} · first slip coming up!
+            {teamName(state.team)} · first word coming up!
           </Text>
         )}
 
@@ -339,7 +333,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
             />
             {skipping ? (
               <Button
-                title={state.bowl.length < 2 ? 'Last slip in the bowl' : 'Skip'}
+                title={state.bowl.length < 2 ? 'Last word in the bowl' : 'Skip'}
                 variant="secondary"
                 disabled={busy || state.bowl.length < 2 || remainingMs <= 0}
                 onPress={() =>
@@ -481,9 +475,6 @@ const styles = StyleSheet.create({
   scoreBox: { flex: 1, borderRadius: 20, padding: 12, alignItems: 'center', borderBottomWidth: 5 },
   scoreTeam: { color: colors.white, fontWeight: '900', fontSize: 13, letterSpacing: 1 },
   scoreValue: { color: colors.white, fontSize: 44, fontWeight: '900' },
-  roundLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  roundLineName: { color: colors.text, fontSize: 17, fontWeight: '800', flex: 1 },
-  roundLineScore: { fontSize: 22, fontWeight: '900', width: 36, textAlign: 'center' },
   turnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 4 },
   timerRing: {
     width: 120,

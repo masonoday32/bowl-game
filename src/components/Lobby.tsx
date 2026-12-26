@@ -69,7 +69,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
             ? ` + ${game.settings.customCategories.length} of your own`
             : ''}{' '}
           ·{' '}
-          {game.settings.namesPerPlayer} slips each ·{' '}
+          {game.settings.namesPerPlayer} words each ·{' '}
           {game.settings.roundOrder
             .map((r) => `${ROUND_LABELS[r]} ${game.settings.secondsPerTurn[r]}s${canSkip(game.settings, r) ? '' : ' (no skips)'}`)
             .join(' → ')}
@@ -100,7 +100,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
             {players.some(isPretend) && (
               <>
                 <Text style={styles.hint}>
-                  Pretend players write their slips by themselves. When it&apos;s their turn, you give the clues on
+                  Pretend players write their words by themselves. When it&apos;s their turn, you give the clues on
                   your phone.
                 </Text>
                 <Button
@@ -112,7 +112,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
             )}
             <ErrorText message={error} />
             <Button
-              title={starting ? 'Starting…' : readyToStart ? 'Start writing slips' : 'Need a player on each team'}
+              title={starting ? 'Starting…' : readyToStart ? 'Start writing words' : 'Need a player on each team'}
               onPress={start}
               disabled={!readyToStart || starting}
             />
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardStrong,
     borderWidth: 2,
     borderColor: 'transparent',
-    borderBottomColor: '#D9CFF7',
+    borderBottomColor: colors.edge,
     borderBottomWidth: 4,
     borderRadius: 22,
     paddingHorizontal: 16,

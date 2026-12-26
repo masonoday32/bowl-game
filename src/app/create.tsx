@@ -147,7 +147,7 @@ export default function CreateGame() {
           </View>
         )}
 
-        <Label>Slips each player writes</Label>
+        <Label>Words each player writes</Label>
         <Stepper value={settings.namesPerPlayer} step={1} min={1} max={10}
           onChange={(v) => setSettings({ ...settings, namesPerPlayer: v })} />
 
@@ -171,7 +171,7 @@ export default function CreateGame() {
                 value={canSkip(settings, round)}
                 onValueChange={(on) => setSkip(round, on)}
                 trackColor={{ false: colors.track, true: colors.good }}
-                thumbColor="#FFFFFF"
+                thumbColor={colors.white}
               />
             </View>
           </View>
@@ -210,13 +210,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 4,
-    borderBottomColor: '#6237D9',
+    borderBottomColor: colors.purpleDark,
   },
   addBtnText: { color: colors.white, fontWeight: '900', fontSize: 16 },
   customChip: { backgroundColor: colors.orange, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 },
   customChipText: { color: colors.white, fontWeight: '800', fontSize: 15 },
   modeCard: { ...card, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 3, borderColor: 'transparent' },
-  modeCardSelected: { backgroundColor: colors.purple, borderColor: '#6237D9' },
+  modeCardSelected: { backgroundColor: colors.purple, borderColor: colors.purpleDark },
   modeEmoji: { fontSize: 30 },
   modeTitle: { color: colors.text, fontSize: 18, fontWeight: '900' },
   modeDetail: { color: colors.muted, fontSize: 14, fontWeight: '700', marginTop: 2 },

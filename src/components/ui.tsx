@@ -2,39 +2,43 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
-// Bright and happy: a white base with sunny, candy-colored accents.
+// Light and fresh: warm paper white, navy ink, teal vs. tangerine teams, marigold buttons.
 export const colors = {
   white: '#FFFFFF',
-  bg: '#FFFDF7',
+  bg: '#FBF8F3',
   card: '#FFFFFF',
-  cardStrong: '#F3EEFF', // soft lavender for secondary buttons and chips
-  accent: '#FFC933', // sunshine yellow
-  accentDark: '#E0A100',
-  team1: '#2BB4FF', // sky blue
-  team1Dark: '#0C86CF',
-  team1Soft: '#DDF3FF',
-  team2: '#FF5C8D', // coral pink
-  team2Dark: '#D93068',
-  team2Soft: '#FFE3EC',
-  good: '#2FD98C', // mint green
-  goodDark: '#14A866',
-  purple: '#8A5CFF',
-  orange: '#FF9A3C',
-  text: '#2B2257', // deep indigo for text
-  muted: '#7C7699',
-  ink: '#2B2257', // text on bright buttons
-  danger: '#FF4F4F',
-  track: '#E2DDF2', // switch track when off
-  shadow: '#6B4FD8',
+  cardStrong: '#EEF1F7', // soft blue-grey for secondary buttons and chips
+  edge: '#D5DBE8', // bottom edge of soft buttons and chips
+  line: '#E3E7EF', // input borders
+  accent: '#FFBE3D', // marigold
+  accentDark: '#E09A12',
+  team1: '#22A699', // teal
+  team1Dark: '#16786F',
+  team1Soft: '#DDF3F0',
+  team2: '#F57A3D', // tangerine
+  team2Dark: '#C9581F',
+  team2Soft: '#FDE7DB',
+  good: '#3DBE7E', // green
+  goodDark: '#279160',
+  purple: '#3F63C6', // blueberry: the bowl and highlights
+  purpleDark: '#2B4A9E',
+  orange: '#FF9F40',
+  text: '#1E2A4A', // navy ink
+  muted: '#6B7590',
+  faint: '#AEB5C7', // placeholders and tiny hints
+  ink: '#1E2A4A', // text on marigold buttons
+  danger: '#E5484D',
+  track: '#DFE3EC', // switch track when off
+  shadow: '#1E2A4A',
 };
 
 export type Gradient = readonly [string, string, ...string[]];
 
 export const gradients = {
-  main: ['#FFFFFF', '#FFFBF0', '#FFF1D6'] as Gradient,
-  team1: ['#FFFFFF', '#E8F7FF', '#C9ECFF'] as Gradient,
-  team2: ['#FFFFFF', '#FFEFF4', '#FFD4E2'] as Gradient,
-  win: ['#FFFFFF', '#FFF6D1', '#FFE59A'] as Gradient,
+  main: ['#FFFFFF', '#FCF9F3', '#F6EFE2'] as Gradient,
+  team1: ['#FFFFFF', '#EAF7F5', '#CFEDE8'] as Gradient,
+  team2: ['#FFFFFF', '#FEF1EA', '#FBDCCB'] as Gradient,
+  win: ['#FFFFFF', '#FFF7E3', '#FFE8B3'] as Gradient,
 };
 
 // White card with a soft colored shadow.
@@ -44,7 +48,7 @@ export const card: ViewStyle = {
   padding: 16,
   gap: 8,
   shadowColor: colors.shadow,
-  shadowOpacity: 0.12,
+  shadowOpacity: 0.08,
   shadowRadius: 14,
   shadowOffset: { width: 0, height: 6 },
   elevation: 4,
@@ -68,11 +72,11 @@ export function Label({ children }: { children: ReactNode }) {
 
 const buttonColors = {
   primary: { face: colors.accent, edge: colors.accentDark, text: colors.ink },
-  secondary: { face: colors.cardStrong, edge: '#D9CFF7', text: colors.text },
+  secondary: { face: colors.cardStrong, edge: colors.edge, text: colors.text },
   good: { face: colors.good, edge: colors.goodDark, text: colors.white },
   team1: { face: colors.team1, edge: colors.team1Dark, text: colors.white },
   team2: { face: colors.team2, edge: colors.team2Dark, text: colors.white },
-  purple: { face: colors.purple, edge: '#6237D9', text: colors.white },
+  purple: { face: colors.purple, edge: colors.purpleDark, text: colors.white },
 };
 
 // Chunky, candy-colored button that presses down when tapped.
@@ -110,7 +114,7 @@ export function Button({
 }
 
 export function Input(props: TextInputProps) {
-  return <TextInput placeholderTextColor="#B3ADCC" {...props} style={[styles.input, props.style]} />;
+  return <TextInput placeholderTextColor={colors.faint} {...props} style={[styles.input, props.style]} />;
 }
 
 export function ErrorText({ message }: { message: string | null }) {
@@ -129,7 +133,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.white,
     borderWidth: 2,
-    borderColor: '#E6E0F7',
+    borderColor: colors.line,
     color: colors.text,
     borderRadius: 14,
     paddingHorizontal: 16,

@@ -13,6 +13,7 @@ export type Turn = {
   endsAt: number; // ms timestamp
   guessed: string[]; // entry ids guessed this turn
   current: string | null; // entry id on the clue-giver's screen
+  skips?: number;
 };
 
 export type PlayState = {
@@ -26,8 +27,11 @@ export type PlayState = {
   turn: Turn | null;
   carryMs: number | null; // time left when the bowl emptied; the same player keeps it next round
   lastTurn: { team: Team; giverName: string; guessed: string[] } | null;
+  history?: TurnRecord[]; // every finished turn, for the end-of-game stats
   owners?: Record<string, string>; // entry id → who wrote it (one category per player)
 };
+
+export type TurnRecord = { giverId: string; team: Team; round: number; got: number; skips: number };
 
 export type Snapshot = { state: PlayState; version: number };
 
@@ -165,6 +169,12 @@ export function startTurn(code: string, base: Snapshot, me: string, players: Pla
 function finishTurn(s: PlayState, players: Player[]) {
   const giver = players.find((p) => p.id === s.turn?.giverId);
   s.lastTurn = { team: s.team, giverName: giver?.name ?? 'Someone', guessed: s.turn?.guessed ?? [] };
+  if (s.turn) {
+    s.history = [
+      ...(s.history ?? []),
+      { giverId: s.turn.giverId, team: s.team, round: s.roundIndex, got: s.turn.guessed.length, skips: s.turn.skips ?? 0 },
+    ];
+  }
   s.turn = null;
 }
 
@@ -204,6 +214,7 @@ export function skip(code: string, base: Snapshot, turnId: string) {
     if (s.phase !== 'turn' || turn?.id !== turnId || s.bowl.length < 2) return null;
     if (turn.current) s.bowl = toBack(s.bowl, turn.current, s.owners);
     turn.current = s.bowl[0];
+    turn.skips = (turn.skips ?? 0) + 1;
     return { state: s };
   });
 }
@@ -256,6 +267,8 @@ export function putBack(code: string, base: Snapshot, entryId: string) {
     } else if (s.phase !== 'turn' && s.lastTurn?.guessed.includes(entryId)) {
       s.lastTurn.guessed = s.lastTurn.guessed.filter((g) => g !== entryId);
       team = s.lastTurn.team;
+      const record = s.history?.[s.history.length - 1];
+      if (record) record.got = Math.max(0, record.got - 1);
     } else return null;
     s.scores[team] = Math.max(0, s.scores[team] - 1);
     const round = s.roundScores[s.roundIndex];

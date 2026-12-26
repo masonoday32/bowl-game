@@ -4,7 +4,7 @@ import { Bowl } from '@/components/Bowl';
 import { Button, Screen, colors } from '@/components/ui';
 
 const TITLE = [
-  { word: 'THE', color: colors.orange },
+  { word: 'THE', color: colors.purple },
   { word: 'BOWL', color: colors.team1 },
   { word: 'GAME', color: colors.team2 },
 ];
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 48,
     fontWeight: '900',
-    textShadowColor: 'rgba(43,34,87,0.18)',
+    textShadowColor: 'rgba(30,42,74,0.15)',
     textShadowOffset: { width: 0, height: 4 },
     textShadowRadius: 0,
   },

@@ -227,7 +227,7 @@ export class SimilarNamesError extends Error {
 // or (unless allowSimilar) look like a misspelling of a name already in it.
 export async function submitNames(code: string, playerId: string, names: string[], allowSimilar = false) {
   const cleaned = names.map(cleanName);
-  if (cleaned.some((n) => !n)) throw new Error('Fill in every slip.');
+  if (cleaned.some((n) => !n)) throw new Error('Fill in every word.');
 
   const { data: existing, error } = await supabase
     .from('entries')
