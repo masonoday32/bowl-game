@@ -13,7 +13,7 @@ import {
   shuffleTeams,
   startWriting,
 } from '@/lib/game';
-import { Button, ErrorText, Screen, colors } from './ui';
+import { Button, ErrorText, Screen, colors, LeaveDoor } from './ui';
 
 export type PhaseProps = { game: Game; players: Player[]; me: string; onLeave: () => void };
 
@@ -120,7 +120,7 @@ export function Lobby({ game, players, me, onLeave }: PhaseProps) {
         ) : (
           <Text style={styles.hint}>Waiting for the host to start…</Text>
         )}
-        <Button title="Leave game" onPress={onLeave} variant="secondary" />
+        <LeaveDoor onLeave={onLeave} />
       </ScrollView>
     </Screen>
   );

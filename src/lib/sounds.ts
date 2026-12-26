@@ -5,7 +5,6 @@ import { useSyncExternalStore } from 'react';
 
 const FILES = {
   ding: require('../../assets/sounds/ding.wav'),
-  skip: require('../../assets/sounds/skip.wav'),
   buzzer: require('../../assets/sounds/buzzer.wav'),
 };
 export type SoundName = keyof typeof FILES;
@@ -13,14 +12,13 @@ export type SettingName = SoundName | 'vibrate';
 
 // Shown on the settings screen, in this order.
 export const SETTING_LABELS: Record<SettingName, { title: string; detail: string }> = {
-  ding: { title: 'Got it', detail: 'Chime on each correct guess' },
-  skip: { title: 'Skip', detail: 'Whoosh when a name is skipped' },
-  buzzer: { title: "Time's up buzzer", detail: 'Buzzer when the timer hits zero' },
+  ding: { title: 'Got it', detail: 'Chime on each correct guess (clue-giver’s phone)' },
+  buzzer: { title: "Time's up buzzer", detail: 'Buzzer on the clue-giver’s phone when time runs out' },
   vibrate: { title: 'Vibration', detail: 'Buzz the phone on guesses and time up' },
 };
 
 export type SoundSettings = Record<SettingName, boolean>;
-const DEFAULTS: SoundSettings = { ding: true, skip: true, buzzer: true, vibrate: true };
+const DEFAULTS: SoundSettings = { ding: true, buzzer: true, vibrate: true };
 const STORAGE_KEY = 'soundSettings';
 
 // One shared copy of the settings for the whole app, saved on this phone.
@@ -74,7 +72,6 @@ export function vibrate(type: Haptics.NotificationFeedbackType) {
 export function useSounds() {
   const players: Record<SoundName, AudioPlayer> = {
     ding: useAudioPlayer(FILES.ding),
-    skip: useAudioPlayer(FILES.skip),
     buzzer: useAudioPlayer(FILES.buzzer),
   };
 
@@ -82,8 +79,11 @@ export function useSounds() {
     if (!settings[name]) return;
     try {
       const player = players[name];
-      player.seekTo(0);
-      player.play();
+      // Rewind first, then play, so a sound can play again right after it last did.
+      player
+        .seekTo(0)
+        .catch(() => {})
+        .finally(() => player.play());
     } catch {
       // a missed sound effect should never break the game
     }

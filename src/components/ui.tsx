@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
 // Bright and happy: a white base with sunny, candy-colored accents.
 export const colors = {
@@ -138,4 +138,48 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   error: { color: colors.danger, fontSize: 15, fontWeight: '700' },
+});
+
+// "Are you sure?" pop-up. On the web preview, the browser's own confirm box.
+export function confirmFirst(title: string, message: string, okLabel: string, onOk: () => void) {
+  if (Platform.OS === 'web') {
+    if (globalThis.confirm?.(`${title}\n\n${message}`)) onOk();
+    return;
+  }
+  Alert.alert(title, message, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: okLabel, style: 'destructive', onPress: onOk },
+  ]);
+}
+
+// A small, out-of-the-way door for leaving the game, with an "Are you sure?" first.
+export function LeaveDoor({ onLeave }: { onLeave: () => void }) {
+  return (
+    <Pressable
+      onPress={() => confirmFirst('Leave the game?', 'You can rejoin later with the room code.', 'Leave', onLeave)}
+      hitSlop={12}
+      style={leaveStyles.door}
+      accessibilityLabel="Leave game"
+    >
+      <Text style={leaveStyles.icon}>🚪</Text>
+      <Text style={leaveStyles.arrow}>➜</Text>
+    </Pressable>
+  );
+}
+
+const leaveStyles = StyleSheet.create({
+  door: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    opacity: 0.8,
+    marginTop: 8,
+  },
+  icon: { fontSize: 18 },
+  arrow: { fontSize: 14, color: colors.muted, fontWeight: '900' },
 });

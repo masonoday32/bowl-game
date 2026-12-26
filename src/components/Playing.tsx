@@ -15,6 +15,7 @@ import {
   gotIt,
   nextRound,
   playAgain,
+  putBack,
   skip,
   skipGiver,
   startTurn,
@@ -22,7 +23,7 @@ import {
 import { anySoundOn, useSoundSettings, useSounds, vibrate } from '@/lib/sounds';
 import { Bowl, BowlFillIntro, GuessReveal } from './Bowl';
 import { PhaseProps, teamColor } from './Lobby';
-import { Button, ErrorText, Screen, card, colors, gradients } from './ui';
+import { Button, ErrorText, Screen, card, colors, confirmFirst, gradients, LeaveDoor } from './ui';
 
 const teamGradient = (t: Team) => (t === 1 ? gradients.team1 : gradients.team2);
 const teamName = (t: Team) => `Team ${t}`;
@@ -81,24 +82,18 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
   const isGiver =
     !!turn && (turn.giverId === me || (me === hostId && isPretend({ id: turn.giverId })));
 
-  // ---- Sounds ----
-  // The buzzer when time runs out, on every phone.
-  const buzzedFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!turn) return;
-    if (seconds === 0 && buzzedFor.current !== turn.id) {
-      buzzedFor.current = turn.id;
-      soundsRef.current.play('buzzer');
-    }
-  }, [seconds, turn]);
-
   // Time's up. The clue-giver's phone ends the turn; anyone else steps in if it's 3s overdue.
   useEffect(() => {
     if (!turn || !snapshot) return;
     const overdue = isGiver ? remainingMs <= 0 : remainingMs < -3000;
     if (!overdue || endingTurn.current === turn.id) return;
     endingTurn.current = turn.id;
-    if (isGiver) vibrate(Haptics.NotificationFeedbackType.Warning);
+    // Sounds only play on the clue-giver's phone: phones' clocks differ a little, so
+    // buzzing everywhere went off at odd times. Not if the app was just reopened late.
+    if (isGiver && remainingMs > -2000) {
+      soundsRef.current.play('buzzer');
+      vibrate(Haptics.NotificationFeedbackType.Warning);
+    }
     endTurn(game.code, snapshot, turn.id, players).then((r) => r && setLocal(r)).catch(() => {
       endingTurn.current = null;
     });
@@ -127,6 +122,30 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
   }
 
   const isHost = game.host_id === me;
+
+  // Host only: tap a guessed slip to take the point back and return it to the bowl.
+  const askPutBack = (id: string, team: Team) =>
+    confirmFirst(
+      `Put “${textOf(id)}” back in the bowl?`,
+      `${teamName(team)} loses that point. The timer keeps going.`,
+      'Put it back',
+      () => run(() => putBack(game.code, snapshot!, id)),
+    );
+  const guessedChips = (ids: string[], team: Team) => (
+    <>
+      <View style={styles.chips}>
+        {ids.map((id) => (
+          <Pressable key={id} disabled={!isHost || busy} onPress={() => askPutBack(id, team)}>
+            <Text style={[styles.chip, { backgroundColor: teamColor(team) }]}>
+              {textOf(id)}
+              {isHost ? '  ↩' : ''}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {isHost && <Text style={styles.undoHint}>Host: tap a word they didn’t really get to put it back.</Text>}
+    </>
+  );
   const myTeam = players.find((p) => p.id === me)?.team ?? null;
   const rounds = game.settings.roundOrder;
   const round = rounds[state.roundIndex];
@@ -201,7 +220,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
           </View>
           <ErrorText message={error} />
           {isHost && <Button title="Play again (same teams)" onPress={() => run(() => playAgain(game.code))} disabled={busy} />}
-          <Button title="Leave game" onPress={onLeave} variant="secondary" />
+          <LeaveDoor onLeave={onLeave} />
         </ScrollView>
       </Screen>
     );
@@ -226,6 +245,12 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
             Round {state.roundIndex + 1} ({ROUND_LABELS[round]}) is done.
           </Text>
           {scoreboard}
+          {isHost && state.lastTurn && state.lastTurn.guessed.length > 0 && (
+            <View style={card}>
+              <Text style={styles.small}>LAST TURN · {state.lastTurn.giverName.toUpperCase()}</Text>
+              {guessedChips(state.lastTurn.guessed, state.lastTurn.team)}
+            </View>
+          )}
           {!last && (
             <View style={card}>
               <Text style={styles.small}>NEXT UP · ROUND {state.roundIndex + 2}</Text>
@@ -277,7 +302,14 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
         </View>
 
         {lastGuessed ? (
-          <GuessReveal text={textOf(lastGuessed)} popKey={revealKey} />
+          <View style={{ gap: 6 }}>
+            <GuessReveal text={textOf(lastGuessed)} popKey={revealKey} />
+            {isHost && isGiver && (
+              <Pressable onPress={() => askPutBack(lastGuessed, state.team)} disabled={busy} hitSlop={8}>
+                <Text style={styles.undoLink}>↩ Oops, put that one back</Text>
+              </Pressable>
+            )}
+          </View>
         ) : (
           <Text style={[styles.hint, { color: teamColor(state.team) }]}>
             {teamName(state.team)} · first slip coming up!
@@ -311,10 +343,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
                 variant="secondary"
                 disabled={busy || state.bowl.length < 2 || remainingMs <= 0}
                 onPress={() =>
-                  run(async () => {
-                    sounds.play('skip');
-                    return skip(game.code, snapshot, turn.id);
-                  })
+                  run(() => skip(game.code, snapshot, turn.id))
                 }
               />
             ) : (
@@ -336,13 +365,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
                 <Text style={styles.small}>
                   {teamName(state.team).toUpperCase()} GOT {turn.guessed.length} THIS TURN
                 </Text>
-                <View style={styles.chips}>
-                  {turn.guessed.map((id) => (
-                    <Text key={id} style={[styles.chip, { backgroundColor: teamColor(state.team) }]}>
-                      {textOf(id)}
-                    </Text>
-                  ))}
-                </View>
+                {guessedChips(turn.guessed, state.team)}
               </View>
             )}
           </ScrollView>
@@ -368,15 +391,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
             <Text style={[styles.small, { color: teamColor(state.lastTurn.team) }]}>
               LAST TURN · {state.lastTurn.giverName.toUpperCase()} · +{state.lastTurn.guessed.length}
             </Text>
-            {state.lastTurn.guessed.length > 0 && (
-              <View style={styles.chips}>
-                {state.lastTurn.guessed.map((id) => (
-                  <Text key={id} style={[styles.chip, { backgroundColor: teamColor(state.lastTurn!.team) }]}>
-                    {textOf(id)}
-                  </Text>
-                ))}
-              </View>
-            )}
+            {state.lastTurn.guessed.length > 0 && guessedChips(state.lastTurn.guessed, state.lastTurn.team)}
           </View>
         )}
 
@@ -416,7 +431,7 @@ export function Playing({ game, players, me, onLeave }: PhaseProps) {
             disabled={busy}
           />
         )}
-        <Button title="Leave game" onPress={onLeave} variant="secondary" />
+        <LeaveDoor onLeave={onLeave} />
       </ScrollView>
       {showIntro && (
         <BowlFillIntro
@@ -499,6 +514,8 @@ const styles = StyleSheet.create({
   },
   nameText: { color: colors.ink, fontSize: 42, fontWeight: '900', textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  undoHint: { color: colors.muted, fontSize: 13, fontWeight: '700', marginTop: 6 },
+  undoLink: { color: colors.muted, fontSize: 14, fontWeight: '800', textAlign: 'center' },
   chip: {
     color: colors.white,
     fontWeight: '800',

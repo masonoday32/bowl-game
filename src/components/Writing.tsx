@@ -5,7 +5,7 @@ import { categoriesFor, openCategory } from '@/lib/categories';
 import { startPlaying } from '@/lib/play';
 import { PhaseProps, teamColor } from './Lobby';
 import { Bowl } from './Bowl';
-import { Button, ErrorText, Input, Label, Screen, card, colors } from './ui';
+import { Button, ErrorText, Input, Label, Screen, card, colors, LeaveDoor } from './ui';
 
 export function Writing({ game, players, me, onLeave }: PhaseProps) {
   const player = players.find((p) => p.id === me);
@@ -67,7 +67,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
     return (
       <Screen>
         <Text style={styles.title}>This game has already started.</Text>
-        <Button title="Leave" onPress={onLeave} variant="secondary" />
+        <LeaveDoor onLeave={onLeave} />
       </Screen>
     );
   }
@@ -186,7 +186,7 @@ export function Writing({ game, players, me, onLeave }: PhaseProps) {
             />
           )}
           <View style={card}>{waitingList}</View>
-          <Button title="Leave game" onPress={onLeave} variant="secondary" />
+          <LeaveDoor onLeave={onLeave} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
